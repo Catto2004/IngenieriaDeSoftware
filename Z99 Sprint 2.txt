@@ -1,0 +1,1368 @@
+﻿UNIVERSIDAD TECNOLÓGICA DE PEREIRA
+Facultad de Ingeniería
+Programa de Ingeniería de Sistemas
+
+
+Ingeniería de software 1
+
+
+Metodologías Ágiles Híbridas y Proyecto Alkosto Tecnología UTP
+
+
+Trabajo presentado por:
+Jorge Eduardo Pineda Giraldo
+Yeferson Villa
+Santiago Méndez
+ Edwin Santiago Sepúlveda Franco
+Juan Diego Ruiz 
+
+
+Profesor: Alexander Bejarano González
+Ingeniería de Software I
+Pereira, Colombia
+Año 2025
+
+
+
+
+
+
+
+
+
+
+Índice
+Índice        2
+Resumen        5
+Introducción        6
+Objetivo específico        7
+Tipos de Pruebas del SWEBOK y su Aplicación        8
+1.1 Pruebas de Caja Blanca, Negra y Gris.        9
+1.1.1 Pruebas de Caja Blanca        9
+Definición        9
+Cómo funciona        9
+🔹 Etapa de aplicación        10
+Ejemplos        10
+1.1.2 Pruebas de Caja Negra        10
+Definición        10
+Cómo funciona        10
+Etapa de aplicación        11
+Ejemplos        11
+1.1.3 Pruebas de Caja Gris        11
+Definición        11
+Cómo funciona        11
+Etapa de aplicación        12
+Ejemplos        12
+1.2  Pruebas Unitarias (Unit Testing)        13
+Objetivos principales        13
+Ventajas de las pruebas unitarias        14
+Desventajas        14
+1.3 Pruebas de Integración (Integration Testing)        15
+Objetivo principal        15
+En otras palabras:        15
+Qué se prueba en una prueba de integración        15
+Ventajas de las pruebas de integración        16
+Desventajas o limitaciones        16
+1.4 Pruebas Funcionales (Functional Testing) / Pruebas del Sistema (System Testing)        17
+Definición        17
+¿Cómo funciona?        17
+Etapa del desarrollo en la cual se aplica        17
+Ejemplos:        18
+1.5 Pruebas de sistema.        19
+Definición        19
+¿Cómo funciona?        19
+Etapa del desarrollo en la cual se aplica        19
+Ejemplos:        19
+1.6 Pruebas de Aceptación (Acceptance Testing)        21
+Definición        21
+¿Cómo funciona?        21
+Etapa del desarrollo en la cual se aplica        22
+Cómo se aplica        22
+Ejemplos:        22
+1.7  Pruebas de Rendimiento (Performance Testing)        24
+Definición        24
+¿Cómo funciona?        24
+El proceso básico es:        24
+Etapa del desarrollo en la cual se aplica        25
+Cómo se aplica        25
+En la práctica:        25
+Ejemplos:        26
+Front-End        26
+Back-End        26
+1.8 Pruebas de Seguridad (Security Testing)        27
+Definición        27
+¿Cómo funciona?        27
+Etapa del desarrollo en la cual se aplica        28
+Ejemplos:        28
+1.9 Pruebas de Compatibilidad (Compatibility Testing)        29
+Definición        29
+¿Cómo funciona?        29
+Etapa del desarrollo en la cual se aplica        29
+Ejemplos:        30
+Diagramas de Modelado UML        31
+2.1 ¿Para qué se usan?        31
+2.2 Tipos principales:        31
+2.3 Beneficios:        32
+2.4 Buenas prácticas:        32
+2.5 Algunos diagramas        32
+2.5.1. Diagrama de Secuencia (Sequence Diagram)        32
+2.5.2. Diagrama de Actividades (Activity Diagram)        34
+2.5.3. Diagrama de Clases (Class Diagram)        34
+3. Requerimientos funcionales        37
+Plan de Pruebas según SWEBOK        38
+Objetivo:
+Definir el alcance, estrategia, entornos, responsables y criterios de éxito del proceso de pruebas en el proyecto Alkosto Pereira.        38
+Alcance:
+Se evaluarán las funcionalidades del backend y frontend relacionadas con el flujo principal de usuario: autenticación, búsqueda, carrito de compras, gestión de productos y checkout.        38
+Criterios de entrada:        38
+Criterios de salida:        38
+Herramientas:
+PyTest, Postman, Selenium, JMeter, OWASP ZAP, Playwright.        38
+Entorno de Pruebas:
+Servidor staging con base de datos PostgreSQL, frontend React, y API Django.        38
+4. Diseño de plan de pruebas.        39
+4.1 Pruebas Unitarias        39
+4.2 Pruebas de integración.        40
+4.3 Pruebas Funcionales / sistema        41
+4.4 Pruebas de aceptación.        42
+4.5 Pruebas de Rendimiento.        43
+4.6 Pruebas de seguridad        44
+4.7 Pruebas de compatibilidad.        45
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Resumen
+El Sprint 2 del proyecto Alkosto Tecnología UTP representa una fase fundamental dentro del desarrollo del sistema de comercio electrónico propuesto. En esta etapa, el equipo se centró en la verificación y validación de los módulos funcionales clave implementados en el Sprint 1, mediante la aplicación de diferentes tipos de pruebas de software basadas en las recomendaciones del SWEBOK (Software Engineering Body of Knowledge).
+Estas pruebas permiten identificar defectos tempranamente, asegurar la estabilidad de los componentes y garantizar que las funcionalidades desarrolladas cumplan con los requerimientos del cliente y los estándares de calidad. Además, se incorporaron actividades de modelado con diagramas UML, los cuales facilitan la comprensión del sistema, la comunicación entre los miembros del equipo y la trazabilidad de los procesos técnicos.
+El Sprint 2 también incluyó la documentación y refinamiento de los requerimientos funcionales del back-end, abarcando los módulos de gestión de usuarios, administración de productos, carrito de compras y procesamiento de pedidos. A través de esta combinación de pruebas, modelado y documentación, se busca consolidar una base sólida para la integración continua, el despliegue seguro y la escalabilidad del sistema Alkosto Pereira, asegurando un producto confiable, eficiente y alineado con las necesidades del cliente.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Introducción
+El desarrollo del sistema Alkosto Tecnología UTP se enmarca dentro de una metodología ágil híbrida, orientada a la entrega continua de valor mediante iteraciones cortas y controladas. Durante el Sprint 2, el equipo concentró sus esfuerzos en garantizar la calidad del software mediante la implementación de diversas pruebas funcionales y no funcionales, alineadas con las buenas prácticas descritas en el SWEBOK y con los principios de la ingeniería de software moderna.
+El enfoque principal de esta etapa fue validar la correcta interacción entre los módulos previamente desarrollados, optimizar su desempeño y documentar las estructuras y comportamientos del sistema utilizando diagramas UML (Clases, Secuencia y Actividades). Estas herramientas de modelado resultan esenciales para representar gráficamente los componentes del sistema, los flujos de información y la lógica de negocio, permitiendo mantener una comunicación clara entre desarrolladores, analistas y testers.
+Paralelamente, se fortalecieron los requerimientos funcionales del back-end, definiendo con mayor precisión los procesos de autenticación, gestión de productos, manejo del carrito de compras y procesamiento de pedidos. Este proceso garantiza que las funcionalidades cumplan con las expectativas del cliente y que el sistema esté preparado para fases posteriores de despliegue, integración continua y pruebas en entorno real.
+De esta forma, el Sprint 2 no solo consolida la base técnica del sistema, sino que también refuerza la aplicación de prácticas de aseguramiento de calidad, promoviendo un desarrollo sostenible, documentado y alineado con los objetivos estratégicos del proyecto Alkosto Pereira.
+En este sprint se aplican los principios definidos en el Capítulo 5 del SWEBOK 3.0 (Pruebas de Software), el cual establece las buenas prácticas, niveles, técnicas y procesos necesarios para garantizar la calidad del software durante su desarrollo e implementación.
+
+
+
+
+
+
+Objetivos generales
+Garantizar la calidad, funcionalidad y escalabilidad del sistema Alkosto Tecnología UTP mediante la aplicación de pruebas de software basadas en los lineamientos del SWEBOK, el modelado UML para la documentación técnica y el refinamiento de los requerimientos funcionales del back-end, asegurando la correcta integración entre todos los componentes del sistema.
+
+
+Objetivo específico
+* Aplicar diferentes tipos de pruebas (unitarias, de integración, funcionales, de sistema, aceptación, rendimiento, seguridad y compatibilidad) para verificar la correcta operación del sistema en el front-end y back-end.
+
+* Analizar y documentar el comportamiento del sistema mediante diagramas UML (Clases, Secuencia y Actividades) que representen los flujos, estructuras y relaciones principales.
+
+* Refinar y detallar los requerimientos funcionales del back-end, priorizando los módulos de usuarios, productos, carrito de compras y pedidos.
+
+* Identificar y proponer mejoras en la arquitectura del sistema a partir de los resultados de las pruebas y el modelado.
+
+* Asegurar la trazabilidad y documentación completa de los avances obtenidos durante el Sprint 2, fortaleciendo la gestión de conocimiento y la colaboración del equipo de desarrollo.
+
+
+Tipos de Pruebas del SWEBOK y su Aplicación
+ Las pruebas de software (software testing) son un conjunto de actividades planificadas y sistemáticas para evaluar la calidad de un producto de software, detectar defectos, verificar y validar que cumple con los requisitos funcionales y no funcionales, y reducir riesgos antes de su liberación.
+El SWEBOK (Guide to the Software Engineering Body of Knowledge) es una guía que estandariza el conocimiento fundamental de la ingeniería de software. La clave para entenderlas es verlas como un escalado o pirámide de pruebas, donde cada nivel valida un aspecto más amplio y complejo del sistema. Este clasifica las pruebas por niveles, propósito, atributos de calidad, técnicas y automatización.
+
+
+Conceptos Fundamentales según el SWEBOK
+ Las pruebas de software son una actividad sistemática que tiene como propósito evaluar la calidad del producto y verificar que cumpla con los requerimientos definidos.
+Según el SWEBOK 3.0, las pruebas se basan en dos pilares:
+   * Verificación: comprobar que el software se construyó correctamente según el diseño.
+   * Validación: asegurar que el software cumple con las necesidades del usuario final.
+Además, el SWEBOK establece siete principios fundamentales que guían todo proceso de pruebas:
+   1. Las pruebas muestran la presencia de defectos, no su ausencia.
+   2. No es posible realizar pruebas exhaustivas.
+   3. Las pruebas deben iniciarse temprano en el ciclo de desarrollo.
+   4. Las pruebas deben planificarse y documentarse adecuadamente.
+   5. La concentración de defectos sigue la ley de Pareto (el 80 % de los errores se localizan en el 20 % del software).
+   6. Las pruebas dependen del contexto.
+   7. La ilusión de ausencia de errores no garantiza la calidad del producto.
+
+
+1.1 Pruebas de Caja Blanca, Negra y Gris.
+¿Qué son?
+Las pruebas de caja blanca, negra y gris son enfoques complementarios utilizados en la verificación y validación del software. Cada uno se diferencia por la cantidad de conocimiento que el tester tiene sobre la estructura interna del sistema.
+Estas estrategias permiten evaluar el software desde diferentes perspectivas, garantizando una revisión integral tanto del código como de la funcionalidad visible al usuario.
+1.1.1 Pruebas de Caja Blanca
+Definición
+Las pruebas de caja blanca (White Box Testing) se enfocan en el análisis interno del código fuente.
+El tester conoce cómo está implementado el sistema y diseña los casos de prueba basándose en la lógica interna, las estructuras de control, los bucles, las condiciones y los flujos del programa.
+Este enfoque se centra en verificar que el código funcione correctamente, que todas las rutas posibles sean ejecutadas al menos una vez, y que no existan errores lógicos, redundancias ni instrucciones inalcanzables.
+ Cómo funciona
+En este tipo de pruebas, se analizan los componentes internos del software, como funciones, métodos, clases o módulos.
+El tester utiliza técnicas como:
+   * Cobertura de sentencias: verificar que cada línea de código se ejecute al menos una vez.
+   * Cobertura de decisiones: probar todas las ramas de condiciones (if, else, switch).
+   * Cobertura de caminos: probar todos los flujos posibles de ejecución.
+   * Pruebas de bucles: asegurar que los bucles se comporten correctamente (ejecuciones 0, 1 o más veces).
+
+Estas pruebas suelen ser automatizadas mediante herramientas o librerías de testing unitario como JUnit (Java), PyTest (Python) o Jest (JavaScript).
+🔹 Etapa de aplicación
+Se aplican durante la fase de codificación o desarrollo, cuando los módulos individuales del sistema ya están implementados pero aún no se integran.
+Normalmente se utilizan en las pruebas unitarias y a veces en las de integración inicial.
+
+
+
+
+Ejemplos
+      * Back-end: probar un método que calcula el total de una compra aplicando descuentos y validando condiciones lógicas.
+      * Front-end: validar que una función JavaScript que formatea una fecha funcione correctamente con diferentes entradas.
+1.1.2 Pruebas de Caja Negra
+Definición
+Las pruebas de caja negra (Black Box Testing) se centran en evaluar la funcionalidad del sistema sin tener conocimiento del código interno.
+El objetivo es verificar qué hace el software, no cómo lo hace.
+El tester diseña los casos de prueba basándose en los requerimientos funcionales y no funcionales, asegurándose de que las salidas generadas sean correctas para las entradas dadas.
+ Cómo funciona
+El proceso se basa en analizar la entrada y salida del sistema.
+El tester proporciona diferentes datos de entrada y compara los resultados obtenidos con los esperados.
+No se evalúa el código, sino el comportamiento visible del sistema.
+Técnicas comunes:
+      * Partición de equivalencias: agrupar valores de entrada válidos o inválidos para probar solo representativos.
+Análisis de valores límite: probar en los extremos de los rangos válidos (por ejemplo, mínimo y máximo).
+      * Pruebas de estado: evaluar las transiciones de estados del sistema.
+      * Pruebas de flujo de datos: validar las respuestas ante diferentes combinaciones de entradas.
+ Etapa de aplicación
+Se aplican en etapas posteriores, cuando el sistema o módulo ya está operativo y se puede probar desde la interfaz del usuario o desde un servicio externo.
+Son típicas de las pruebas funcionales, de sistema, de aceptación y de regresión.
+ Ejemplos
+         * Back-end: probar un endpoint de una API enviando solicitudes HTTP y verificando que la respuesta sea correcta.
+         * Front-end: validar que un usuario pueda iniciar sesión correctamente ingresando credenciales válidas o inválidas.
+1.1.3 Pruebas de Caja Gris
+Definición
+Las pruebas de caja gris (Gray Box Testing) combinan elementos de la caja blanca y la caja negra.
+El tester tiene un conocimiento parcial del sistema interno, lo que permite crear casos de prueba más eficientes, aprovechando información sobre la estructura del código, la arquitectura o la base de datos, sin llegar a revisar el código completo.
+El propósito es detectar defectos que no se observan a simple vista, pero que requieren una comprensión básica del diseño interno.
+ Cómo funciona
+El tester diseña casos de prueba basados en la lógica funcional del sistema y en la información interna disponible (por ejemplo, estructuras de base de datos, flujos de datos o dependencias entre módulos).
+Se aplican técnicas mixtas:
+         * Combinación de casos de prueba funcionales con análisis de estructuras internas.
+         * Pruebas de integración parcial.
+         * Verificación de consultas, servicios o API intermedias.
+
+Etapa de aplicación
+Se utilizan durante la fase de integración y pruebas del sistema, cuando ya existen múltiples módulos interconectados, pero aún se puede intervenir internamente para observar o ajustar su comportamiento.
+ Ejemplos
+            * Back-end: validar la comunicación entre un servicio y la base de datos, comprobando que los datos se almacenan correctamente según la lógica de negocio.
+            * Front-end: probar que una interfaz consuma correctamente una API y muestre los resultados esperados, revisando las llamadas HTTP y los estados de respuesta.
+
+
+Tipo de prueba
+	Conocimiento del código
+	Enfoque
+	Etapa del desarrollo
+	Ejemplo típico
+	Caja blanca
+	Completo
+	Interno (lógica del código)
+	Codificación / Pruebas unitarias
+	Validar función de cálculo o condición lógica
+	Caja negra
+	Nulo
+	Externo (funcionalidad visible)
+	Verificación / Validación / Aceptación
+	Probar flujo de compra completo
+	Caja gris
+	Parcial
+	Mixto (interno + externo)
+	Integración / Sistema
+	Validar comunicación entre API y base de datos
+	
+
+1.2  Pruebas Unitarias (Unit Testing)
+¿Qué son? Son las pruebas más granulares. Se centran en verificar el correcto funcionamiento de las unidades individuales de código (la parte más pequeña que se puede probar aisladamente). En el back-end, una unidad es típicamente una función o un método de una clase. En el front-end, puede ser una función JavaScript, un componente de React/Vue/Angular, etc.
+Objetivos principales
+            1. Verificar la corrección funcional de cada unidad de código.
+            2. Detectar errores tempranamente en el ciclo de desarrollo, justo después de escribir el código.
+            3. Facilitar el mantenimiento y la refactorización, ya que las pruebas sirven como red de seguridad.
+            4. Asegurar la estabilidad del software cuando se realizan cambios o adiciones.
+            5. Reducir el costo de corrección de errores, al encontrarlos antes de la fase de integración o despliegue.
+            6. Fomentar un diseño modular y desacoplado, al obligar a los desarrolladores a aislar dependencias.
+Durante una prueba unitaria se valida principalmente:
+            * Entradas y salidas de la unidad.
+            * Lógica interna del algoritmo.
+            * Manejo de excepciones o errores.
+            * Comportamiento frente a datos límites o extremos.
+            * Cumplimiento de precondiciones y postcondiciones.
+            * Efectos colaterales (que no existan o sean los esperados).
+
+
+
+
+
+
+
+
+ Ventajas de las pruebas unitarias
+            * Detección temprana de defectos.
+            * Menor costo de mantenimiento.
+            * Aumento de la calidad del software.
+            * Mejor diseño modular y menos acoplamiento.
+            * Facilidad para refactorizar código con seguridad.
+            * Aumento de la confianza en los cambios.
+            * Automatización del control de calidad en pipelines CI/CD.
+            * Documentación técnica del comportamiento esperado.
+Desventajas
+            * No garantizan que el sistema completo funcione correctamente (para eso se requieren pruebas de integración o sistema).
+            * No detectan errores de interacción entre módulos.
+            * Pueden requerir esfuerzo inicial alto para configurar el entorno de pruebas.
+            * Mal diseñadas, pueden ser frágiles o difíciles de mantener.
+            * Si el código no está bien modularizado, resulta complicado probar unidades aisladas.
+Back-end: Se prueba una función que calcula un impuesto, un método que valida un email, o una consulta simple a la base de datos (usando bases de datos en memoria o "mocks").
+Front-end: Se prueba una función que formatea una fecha, o que un componente se renderice correctamente con unas "props" específicas.
+Las pruebas unitarias son parte de la fase de verificación dentro del ciclo de vida del software (SDLC).
+Se ubican justo después del desarrollo de módulos y antes de las pruebas de integración.
+Forman parte fundamental de metodologías como Desarrollo Dirigido por Pruebas (TDD) y Integración Continua (CI).
+Las pruebas unitarias se deben implementar justo después del desarrollo de cada módulo o función, y mantenerse activas durante todo el ciclo de vida del proyecto.
+
+
+1.3 Pruebas de Integración (Integration Testing)
+¿Qué son? Verifican la interacción y comunicación correcta entre dos o más unidades/módulos una vez que han sido integrados. El objetivo es encontrar defectos en las interfaces y en la interacción entre estos componentes.
+
+
+Objetivo principal
+El objetivo de las pruebas de integración es detectar errores en las interfaces y en la comunicación entre módulos, garantizando que los datos se transmitan y procesen correctamente al pasar de un componente a otro.
+En otras palabras:
+Se busca asegurar que:
+            * Los módulos integrados se intercambien datos correctamente.
+            * Las interacciones y dependencias entre módulos funcionen como se diseñaron.
+            * El flujo de ejecución no se rompa al integrar subsistemas.
+            * El sistema sea coherente, estable y funcional a medida que crece la integración.
+Las pruebas de integración se realizan después de las pruebas unitarias y antes de las pruebas de sistema.
+Qué se prueba en una prueba de integración
+Durante una prueba de integración, se validan principalmente:
+            * La correcta comunicación entre módulos o subsistemas.
+            * El formato, tipo y validez de los datos que se intercambian.
+            * El manejo de errores en caso de fallos de comunicación.
+            * La compatibilidad entre interfaces o APIs.
+            * La integración con bases de datos, archivos, servicios externos o microservicios.
+            * Los flujos funcionales que atraviesan varios módulos.
+Ventajas de las pruebas de integración
+            * Detectan errores en la interacción entre módulos.
+            * Garantizan la compatibilidad entre componentes desarrollados por distintos equipos.
+            * Permiten verificar la arquitectura del sistema en funcionamiento.
+            * Reducen riesgos antes de llegar a pruebas de sistema.
+            * Mejoran la confiabilidad general del software.
+            * Favorecen la detección temprana de defectos en la comunicación con bases de datos o servicios externos.
+            * Sirven como base para pruebas de sistema y aceptación.
+Desventajas o limitaciones
+            * Más complejas y lentas que las pruebas unitarias.
+            * Requieren entornos controlados y configuraciones específicas.
+            * Si el número de módulos es grande, la integración puede ser costosa en tiempo y recursos.
+            * La identificación del origen exacto de un fallo puede ser difícil.
+            * Necesitan de herramientas, entornos simulados y coordinación entre equipos.
+            * No prueban la funcionalidad completa del sistema, solo su interacción parcial.
+
+
+Back-end: Probar que un servicio (Service) llame correctamente a un repositorio (Repository) para guardar datos en la base de datos. O probar la comunicación entre dos microservicios.
+Front-end: Probar que un componente padre pase correctamente las propiedades a un componente hijo, o que un componente se comunique con un servicio (por ejemplo, una llamada HTTP a una API) usando "mocks" de esa API.
+
+
+1.4 Pruebas Funcionales (Functional Testing) / Pruebas del Sistema (System Testing)
+Definición
+Las pruebas funcionales validan que cada función del software opere de acuerdo con los requisitos funcionales especificados. Evalúan el comportamiento del sistema desde la perspectiva del usuario o del negocio, asegurando que las entradas produzcan las salidas esperadas.
+Estas pruebas no se enfocan en la estructura interna del código, sino en la interacción entre usuario, interfaz y lógica del sistema.
+¿Cómo funciona?
+            * Identificación de funciones: revisar los RF definidos (por ejemplo: autenticación, registro de usuario, gestión de productos).
+            * Diseño de casos de prueba: definir entradas válidas e inválidas, condiciones iniciales, pasos y resultados esperados.
+            * Ejecución manual o automatizada: los testers ejecutan los casos mediante la interfaz (UI, API, CLI) o scripts automatizados.
+            * Comparación de resultados: se contrasta la salida real con la esperada.
+            * Reporte de defectos: documentar discrepancias y su severidad.
+            * Repruebas y regresión: volver a ejecutar después de correcciones para asegurar estabilidad.
+Etapa del desarrollo en la cual se aplica
+            * Desarrollo / Unit Testing: cada función individual puede validarse con pruebas unitarias.
+            * Integración: se comprueba el correcto flujo entre módulos relacionados.
+            * Testing funcional formal: antes de liberar al entorno de pruebas o staging.
+            * Pre-producción: pruebas E2E que simulan escenarios reales de uso.
+Ejemplos:
+Frontend:
+Problema a probar: validación del formulario de inicio de sesión.
+            * Caso de prueba:
+            * Ingresar usuario y contraseña correctos → debe redirigir al panel principal.
+            * Ingresar contraseña incorrecta → debe mostrar mensaje de error.
+            * Cómo probar:
+            * Manual: ejecutar pruebas desde la UI y observar el comportamiento.
+            * Automático: con Selenium o Cypress validando el flujo y los mensajes de error.
+            * Control esperado:
+            * Autenticación exitosa redirige al dashboard.
+Mensajes de error consistentes.
+            * Botón de “Login” deshabilitado cuando los campos están vacíos.
+Backend:
+Problema a probar: creación de usuario mediante API.
+               * Caso de prueba:
+               * Enviar POST /api/users con JSON válido → retorna 201 Created y objeto del usuario.
+               * Enviar datos incompletos → retorna 400 Bad Request con mensaje descriptivo.
+               * Cómo probar:
+               * Manual: usar Postman para probar la API.
+               * Automático: tests en Jest, Mocha o Pytest con validación de status y schema.
+               * Control esperado:
+               * Validación de campos obligatorios.
+               * Manejo correcto de errores y códigos HTTP.
+               * Persistencia adecuada en la base de datos.
+1.5 Pruebas de sistema. 
+Definición
+Las pruebas de sistema validan que el software completo ya integrado cumpla con los requisitos funcionales y no funcionales establecidos.
+Evalúan el sistema como un todo en un entorno que simula producción, verificando la interacción entre sus componentes (frontend, backend, base de datos, servicios externos, etc.).
+Su objetivo principal es asegurar que el sistema sea consistente, estable y usable antes de pasar a producción.
+¿Cómo funciona?
+               * Preparación del entorno: desplegar la aplicación completa en un ambiente controlado (testing o staging).
+               * Diseño de escenarios integrales: se crean casos de uso que cubran flujos end-to-end (registro, autenticación, compra, etc.).
+               * Ejecución manual o automatizada: se valida que todos los módulos y subsistemas trabajen juntos sin errores.
+               * Validación cruzada: revisar logs, base de datos y respuestas del servidor.
+               * Registro y seguimiento de errores: se documentan fallas globales del sistema (no de un solo módulo).
+               * Pruebas de regresión y smoke tests: asegurar que nuevas versiones no rompan funcionalidades existentes.
+
+Etapa del desarrollo en la cual se aplica
+                  * Después de la integración completa del sistema.
+                  * Previo al despliegue en producción, generalmente en entornos de staging.
+                  * Puede repetirse en cada release o sprint, especialmente en proyectos ágiles.
+
+Ejemplos:
+Frontend + Backend (integrado):
+Problema a probar: flujo completo de registro y autenticación.
+                     * Caso de prueba:
+                     * Usuario se registra con correo válido.
+                     * Recibe correo de confirmación.
+                     * Inicia sesión con sus credenciales.
+                     * Accede al panel principal y ve sus datos.
+
+                        * Cómo probar:
+                        * Manual: simular el proceso en el entorno de pruebas.
+                        * Automático: prueba E2E con Cypress, Playwright o Postman/Newman.
+
+                           * Control esperado:
+                           * Usuario se crea correctamente.
+                           * Correo enviado y verificado.
+                           * Acceso permitido solo después de la verificación.
+                           * No hay errores en frontend ni backend durante el flujo.
+
+Base de Datos / Infraestructura:
+Problema a probar: consistencia de datos tras múltiples operaciones.
+                              * Caso de prueba:
+                              * Crear, actualizar y eliminar un usuario.
+                              * Verificar que la base de datos refleje correctamente los cambios.
+                              * Validar logs de auditoría.
+
+                                 * Cómo probar:
+                                 * Consultas SQL directas en entorno de pruebas.
+                                 * Scripts automatizados que verifiquen integridad referencial.
+
+                                    * Control esperado:
+                                    * Transacciones atómicas y consistentes.
+                                    * Sin pérdidas ni duplicados.
+                                    * Logs completos y trazabilidad correcta.
+
+1.6 Pruebas de Aceptación (Acceptance Testing)
+Definición
+Las pruebas de aceptación son la etapa final del proceso de pruebas de software, cuyo objetivo es verificar que el sistema cumple con los requisitos del cliente o usuario final.
+Se enfocan en validar el comportamiento del sistema completo desde la perspectiva del usuario, asegurando que el producto sea funcional, útil y listo para su uso real.
+¿Cómo funciona?
+El funcionamiento de las pruebas de aceptación sigue una lógica clara y práctica:
+                                       1. Definir los criterios de aceptación:
+Antes del desarrollo, el cliente o analista funcional define las condiciones que el sistema debe cumplir (por ejemplo, “el usuario debe poder iniciar sesión con correo y contraseña”).
+                                       2. Diseñar los casos de prueba:
+Se crean escenarios que representen cómo el usuario interactuará con el sistema, incluyendo entradas, pasos y resultados esperados.
+                                       3. Ejecutar las pruebas:
+Los usuarios finales, el equipo de QA o el cliente prueban el sistema usando esos casos. Se evalúa si cada función cumple con los criterios definidos.
+                                       4. Registrar los resultados:
+Se documenta qué pruebas pasaron, cuáles fallaron y qué errores o inconsistencias se encontraron.
+                                       5. Validar la aceptación:
+Si el sistema cumple los criterios establecidos, se considera aceptado y listo para la entrega o implementación.
+Etapa del desarrollo en la cual se aplica
+Las pruebas de aceptación se ubican al final del ciclo de desarrollo, pero su planificación comienza mucho antes.
+Se relacionan con las siguientes fases:
+Requisitos: Se definen los criterios de aceptación junto con el cliente.
+Diseño y desarrollo: Se preparan los escenarios de prueba basados en las historias de usuario.
+Pruebas funcionales: El equipo técnico prueba la lógica interna.
+Pruebas de aceptación: El usuario o cliente válida el sistema completo antes de aprobarlo.
+Implementación: El producto aprobado se despliega en el entorno real.
+
+
+Cómo se aplica
+Las pruebas de aceptación se aplican mediante escenarios prácticos que simulan el uso real del sistema.
+En la práctica:
+                                       * Se ejecutan sobre el sistema ya integrado y funcional.
+
+                                       * Se pueden hacer manuales (interacción humana) o automatizadas (scripts que validan los criterios automáticamente).
+
+                                       * Los responsables suelen ser usuarios finales, clientes o el equipo QA.
+
+                                       * Los resultados determinan si el software puede pasar a producción o necesita ajustes.
+
+
+Ejemplos:
+Front-End
+Sistema: Tienda en línea
+Criterio de aceptación: El usuario debe poder agregar productos al carrito y ver el total actualizado.
+Caso de prueba:
+                                          1. El usuario inicia sesión.
+
+                                          2. Selecciona un producto y hace clic en “Agregar al carrito”.
+
+                                          3. Se muestra el producto en el carrito con su precio.
+
+                                          4. El total del carrito se actualiza correctamente.
+Resultado esperado: El sistema muestra el total actualizado sin errores visuales o de cálculo.
+Back-End
+Sistema: API de autenticación
+Criterio de aceptación: La API debe devolver un token válido al iniciar sesión con credenciales correctas.
+Caso de prueba:
+                                             1. Se envía una solicitud POST a /api/login con usuario y contraseña válidos.
+
+                                             2. El servidor responde con código 200 OK y un token JWT válido.
+
+                                             3. Si las credenciales son incorrectas, devuelve 401 Unauthorized.
+Resultado esperado: La API responde de forma consistente según las reglas definidas.
+
+
+
+
+1.7  Pruebas de Rendimiento (Performance Testing)
+Definición
+Las pruebas de rendimiento (Performance Testing) son un tipo de prueba de software que tiene como objetivo evaluar la velocidad, estabilidad, capacidad de respuesta y eficiencia del sistema bajo una determinada carga de trabajo.
+Su propósito es asegurar que la aplicación funcione correctamente cuando muchos usuarios la usan al mismo tiempo, o cuando realiza operaciones exigentes.
+¿Cómo funciona?
+Las pruebas de rendimiento funcionan simulando condiciones reales o extremas de uso para observar cómo responde el sistema.
+El proceso básico es:
+                                                1. Definir objetivos de rendimiento:
+ Se establecen métricas como el tiempo máximo de respuesta, la cantidad de usuarios simultáneos o el uso máximo de CPU y memoria aceptables.
+
+                                                2. Preparar el entorno de prueba:
+ Se configura un entorno similar al real (servidores, red, base de datos) para garantizar resultados representativos.
+
+                                                3. Simular la carga de usuarios:
+ Se utilizan herramientas (como JMeter, LoadRunner, Gatling) para generar múltiples peticiones o usuarios virtuales.
+
+                                                4. Recolectar métricas:
+ Se mide el comportamiento del sistema (tiempos de respuesta, uso de CPU, memoria, errores, caídas, etc.).
+
+                                                5. Analizar resultados:
+ Se comparan las métricas obtenidas con los objetivos definidos. Si el sistema no cumple, se identifican cuellos de botella y se optimiza.
+
+
+Etapa del desarrollo en la cual se aplica
+Las pruebas de rendimiento deben considerarse desde las primeras fases del ciclo de vida del software, aunque se ejecutan principalmente en las etapas finales de prueba o preproducción.
+Requisitos: Se definen los objetivos: tiempos máximos, carga esperada, etc.
+Diseño: Se eligen arquitecturas y tecnologías que soporten el rendimiento esperado.
+Desarrollo: Se optimiza el código y se agregan métricas o logs para monitoreo.
+Pruebas: Se ejecutan pruebas de carga, estrés, picos, entre otras.
+Despliegue: Se monitorea el rendimiento en el entorno real y se ajusta si es necesario.
+
+
+Cómo se aplica
+Las pruebas de rendimiento se aplican de forma controlada con herramientas que generan cargas artificiales y miden el desempeño del sistema.
+En la práctica:
+                                                   * Se ejecutan sobre una versión estable del sistema.
+
+                                                   * Se prueban distintos tipos de rendimiento, por ejemplo:
+
+                                                      * Prueba de carga: medir rendimiento con usuarios esperados.
+
+                                                      * Prueba de estrés: medir límites del sistema bajo sobrecarga.
+
+                                                      * Prueba de estabilidad (soak): probar rendimiento sostenido durante largo tiempo.
+
+                                                      * Prueba de volumen: evaluar manejo de grandes volúmenes de datos.
+
+                                                         * Los resultados ayudan a detectar cuellos de botella en código, base de datos, red o infraestructura.
+Ejemplos:
+Front-End
+Sistema: Aplicación web de noticias.
+Objetivo de rendimiento: La página principal debe cargar en menos de 2 segundos con 1000 usuarios concurrentes.
+Caso de prueba:
+                                                         1. Se simula que 1000 usuarios acceden simultáneamente a la página principal.
+
+                                                         2. Se miden los tiempos de carga, renderizado y respuesta del servidor.
+
+                                                         3. Se identifican elementos lentos (imágenes pesadas, scripts ineficientes).
+
+Resultado esperado:
+ El tiempo de carga promedio no supera los 2 segundos y no se producen errores de carga o bloqueos.
+Back-End
+Sistema: API de ventas en línea.
+Objetivo de rendimiento: Procesar 500 solicitudes por segundo con una latencia menor a 200 ms.
+Caso de prueba:
+                                                            1. Se usa Apache JMeter para enviar 500 solicitudes simultáneas al endpoint /api/pedidos.
+
+                                                            2. Se monitorea el tiempo de respuesta promedio, la tasa de errores y el uso del servidor.
+
+                                                            3. Si el tiempo medio supera los 200 ms, se revisa la base de datos o la lógica del servidor.
+Resultado esperado:
+ El sistema mantiene tiempos de respuesta estables y menos del 1% de errores.
+
+
+
+
+
+
+
+
+
+
+
+
+
+1.8 Pruebas de Seguridad (Security Testing)
+Definición
+Las pruebas de seguridad verifican que el sistema proteja la confidencialidad, integridad y disponibilidad de los datos y funcionalidades frente a amenazas intencionadas o accidentales. Buscan vulnerabilidades explotables, malas configuraciones y controles insuficientes.
+¿Cómo funciona?
+                                                               * Análisis y modelado de amenazas: identificar activos, vectores de ataque y riesgos.
+                                                               * Escaneo automático: herramientas que detectan vulnerabilidades comunes (SQLi, XSS, CSRF, headers faltantes, dependencias vulnerables).
+                                                               * Pruebas manuales / Penetration testing: un analista intenta explotar debilidades reales (autenticación rota, LFI/RFI, inyección).
+                                                               * Revisión de configuración y hardening: revisar permisos, cifrado, headers HTTP, políticas CORS, etc.
+                                                               * Revisión de código (security code review) y análisis de dependencias (SCA).
+                                                               * Pruebas de seguridad en CI/CD: escanear dependencias y ejecutar tests automatizados en pipelines.
+                                                               * Pruebas de carga y resiliencia bajo ataque: ver DDoS, throttling y rate-limiting.
+Etapa del desarrollo en la cual se aplica
+                                                               * Durante todo el ciclo: idealmente shift-left (desde diseño y desarrollo).
+                                                               * Desarrollo: revisiones de código y análisis de dependencias.
+                                                               * Integración continua: escaneos automáticos y pruebas unitarias con chequeos de seguridad.
+                                                               * Pruebas de sistema / pre-producción: pentests completos y revisión de configuración.
+                                                               * Producción: monitoreo, WAF, pruebas de regresión de seguridad después de cambios mayores.
+Ejemplos:
+                                                               1. Frontend:
+Problema a probar: XSS reflejado en un formulario de búsqueda.
+                                                               * Caso de prueba: Ingresar “"><script>alert(1)</script>” en el campo de búsqueda y verificar que el script no se ejecute y que la entrada sea correctamente sanitizada/escapada en la respuesta.
+                                                               * Cómo probar:
+                                                               * Manual: enviar paquetes tipo XSS en el campo y revisar ejecución en navegador.
+                                                               * Automático: usar herramientas como OWASP ZAP (scan de endpoints frontend) o test E2E que validen salidas.
+                                                               * Control esperado: la página muestra el texto escapado o lo descarta; Content Security Policy (CSP) aplicada; no ejecución de scripts inyectados.
+                                                               2. Backend:
+Problema a probar: Inyección SQL en endpoint.
+                                                               * Caso de prueba: Enviar “search=' OR '1'='1” o payloads parametrizados maliciosos y verificar si la respuesta devuelve datos no autorizados o error de BD.
+                                                               * Cómo probar:
+                                                               * Escaneo automático con SQLMap o herramientas SAST/SCA.
+                                                               * Pruebas manuales de parámetros y encabezados.
+                                                               * Revisión de uso de consultas parametrizadas / ORM y validación de inputs.
+                                                               * Control esperado: uso de consultas preparadas / ORM, mensajes de error genéricos, políticas de logging que no exponen datos sensibles.
+1.9 Pruebas de Compatibilidad (Compatibility Testing)
+Definición
+Las pruebas de compatibilidad verifican que la aplicación funcione correctamente en distintas combinaciones de entornos: navegadores, versiones del sistema operativo, dispositivos, resoluciones, bases de datos, servidores, versiones de APIs y bibliotecas. Buscan discrepancias funcionales o de presentación entre entornos.
+¿Cómo funciona?
+                                                               * Identificación de matrices: definir combinaciones relevantes (p. ej. Chrome/Firefox/Safari en Windows/macOS/iOS/Android).
+                                                               * Pruebas manuales y automatizadas: ejecutar pruebas E2E (Selenium, Playwright) en diferentes navegadores y dispositivos; usar emuladores y dispositivos reales.
+                                                               * Pruebas de versiones: validar compatibilidad con versiones anteriores de la API o con diferentes versiones de dependencias (DB, JDK, runtimes).
+                                                               * Pruebas de localización: verificar formatos de fecha, moneda, textos y direcciones en diferentes locales.
+                                                               * Pruebas de integración: con sistemas externos (servicios SOAP/REST, mensajería) para comprobar contratos y manejo de respuestas.
+                                                               * Pruebas en dispositivos: pantallas pequeñas, touch, retina, etc.
+Etapa del desarrollo en la cual se aplica
+                                                               * Diseño/Planificación: definir la matriz de compatibilidad objetivo.
+                                                               * Desarrollo: pruebas unitarias y correcciones tempranas para evitar dependencias que rompan compatibilidad.
+                                                               * Integración/Testing: Pruebas E2E en ambientes de pruebas que reproducen distintos entornos.
+                                                               * Pre-producción: Validar en entornos que imiten producción (staging) y en dispositivos reales.
+                                                               * Post-deploy: Monitoreo y retroalimentación de usuarios en distintas plataformas.
+Ejemplos:
+                                                               1. Prueba en Front-End
+Problema a probar: Diseño responsivo y soporte en navegadores.
+                                                               * Caso de prueba: Página de checkout debe mostrarse correctamente en:
+                                                               * Chrome 120 en desktop 1366×768
+                                                               * Safari iOS 17 en iPhone 14
+                                                               * Firefox 119 en Android (modo móvil)
+                                                               * Cómo probar:
+                                                               * Automatizado: Playwright o Selenium con ejecución en BrowserStack / Sauce Labs para emular navegadores y dispositivos.
+                                                               * Manual: probar en dispositivo real para validar touch y performance.
+                                                               * Verificaciones concretas:
+                                                               * Elementos no se superponen, botones tocables, formularios adaptados, validaciones JS funcionando.
+                                                               * Compatibilidad con polyfills[a] para características JS/CSS usados.
+                                                               2. Pruebas en Back-End
+Problema a probar: Compatibilidad de la API con clientes que usan la versión v1 y v2.
+                                                               * Caso de prueba:
+                                                               * El endpoint “/api/v1/orders” debe seguir respondiendo con el formato antiguo para clientes legacy.
+                                                               * El endpoint “/api/v2/orders” provee campos nuevos sin romper a clientes v1.
+                                                               * Cómo probar:
+                                                               * Crear tests automatizados que llamen ambas versiones (postman / Newman o tests en CI).
+                                                               * Validar contratos (contract testing) con Pact u otra herramienta.
+                                                               * Probar la misma base de datos con distintas versiones del servicio o con diferentes engines (p. ej. MySQL 5.7 y 8.0) si se soporta.
+                                                               * Verificaciones concretas:
+                                                               * Respuestas con schema correcto, codes HTTP apropiados, backwards compatibility documentada y versionamiento claro.
+
+
+ Diagramas de Modelado UML
+UML (Unified Modeling Language) es un lenguaje estándar para visualizar el diseño de un sistema. Los diagramas UML son representaciones visuales estandarizadas que ayudan a comprender, diseñar, comunicar y documentar sistemas de software. Sirven como lenguaje común entre analistas, desarrolladores, testers y stakeholders, reduciendo ambigüedades en requisitos y diseño.
+2.1 ¿Para qué se usan?
+                                                               * Visualizar cómo está estructurado un sistema (estático) y cómo se comporta (dinámico).
+                                                               * Alinear a todo el equipo en arquitecturas, flujos y contratos entre componentes.
+                                                               * Derivar casos de prueba y criterios de aceptación a partir de modelos claros.}
+2.2 Tipos principales:
+                                                               * Estructurales: muestran la organización estática del sistema.
+                                                               * Diagrama de clases: modela entidades, atributos, métodos y relaciones.
+                                                               * Comportamiento e interacción: describen cómo fluye el trabajo y cómo colaboran los componentes.
+                                                               * Diagrama de actividades: modela procesos, decisiones y concurrencia.
+                                                               * Diagrama de secuencia: muestra el intercambio de mensajes en el tiempo entre actores y objetos.
+2.3 Beneficios:
+                                                               * Desde un diagrama de clases se identifican unidades testeables y puntos de acoplamiento para usar mocks.
+                                                               * Desde un diagrama de actividades se derivan caminos felices, alternos y de error para pruebas funcionales y de sistema.
+                                                               * Desde un diagrama de secuencia se validan contratos, orden de mensajes y condiciones temporales en pruebas de integración y contract testing.
+2.4 Buenas prácticas:
+                                                               * Mantenerlos enfocados a un propósito (evitar “diagramas enciclopedia”).
+                                                               * Usar nombres consistentes con el dominio y los requisitos.
+                                                               * Mostrar solo el detalle relevante para la audiencia: alto nivel para stakeholders; detalle técnico para el equipo.
+                                                               * Versionarlos junto con el código y requisitos, actualizándolos cuando cambien las decisiones de diseño.
+2.5 Algunos diagramas
+2.5.1. Diagrama de Secuencia (Sequence Diagram)
+¿Qué es? Es un diagrama de comportamiento que muestra cómo los objetos (o componentes) interactúan entre sí y en qué orden. Se centra en la secuencia temporal de los mensajes intercambiados.
+¿Para qué sirve? Es perfecto para modelar la lógica de un caso de uso, entender el flujo de una operación compleja e identificar las interacciones entre diferentes partes del sistema (por ejemplo, entre el front-end, el back-end y la base de datos).
+Elementos clave:
+Línea de Vida (Lifeline): Representa un objeto o actor participante (ej: :Usuario, :Navegador, :ServicioDeLogin).
+Barras de Activación: Rectángulos en la línea de vida que muestran cuándo el objeto está procesando una tarea.
+Flechas de Mensaje: Representan la comunicación entre líneas de vida (ej: login(username, password), respuestaOK()).
+  
+
+2.5.2. Diagrama de Actividades (Activity Diagram)
+¿Qué es? Es similar a un diagrama de flujo (flowchart). Representa el flujo de trabajo de una actividad a otra, mostrando la lógica de un proceso de negocio o algorítmico. Puede mostrar flujos paralelos (concurrencia).
+¿Para qué sirve? Es ideal para modelar procesos de negocio, la lógica de un caso de uso complejo donde hay decisiones, bifurcaciones y uniones, o para mostrar el flujo de trabajo entre diferentes roles de usuario.
+Elementos clave:
+Nodo Inicial y Final.
+Actividades: Tareas o pasos que se realizan (ej: "Validar Formulario", "Comprobar Stock").
+Bifurcaciones (Fork) y Uniones (Join): Para mostrar actividades que ocurren en paralelo.
+Nodos de Decisión: Para ramificar el flujo según una condición (ej: ¿Válido? Sí/No).
+
+
+2.5.3. Diagrama de Clases (Class Diagram)
+¿Qué es? Es el diagrama estructural por excelencia. Muestra la estructura estática del sistema describiendo las clases del sistema, sus atributos, operaciones (métodos) y las relaciones entre ellas (como herencia, asociación, composición).
+
+
+¿Para qué sirve? Es fundamental para el diseño orientado a objetos (OO). Es la "blueprint" o plano de la lógica de negocio. Los desarrolladores lo usan para entender las entidades del sistema y cómo se relacionan antes de empezar a codificar.
+Elementos clave:
+Clase: Dividida en tres partes: Nombre de la clase, Atributos, Métodos.
+Asociación: Una conexión básica entre clases (ej: Profesor -- enseña --> Curso).
+Herencia: Una clase hereda de otra (ej: Coche ---|> Vehículo).
+Composición/Agregación: Relaciones "todo-parte" más fuertes o más débiles.
+  
+
+  
+
+
+
+3. Requerimientos funcionales
+
+
+Requerimiento Sprint 2
+	Descripción (resumen)
+	Correspondencia en Proyecto Alkosto Pereira (4).docx
+	ID oficial
+	Gestión de usuarios y autenticación
+	Registro, inicio/cierre de sesión, recuperación de contraseña y roles.
+	Se encuentra en el grupo RF-01 al RF-04, donde: • RF-01: Registro de usuario. • RF-02: Inicio de sesión. • RF-03: Cerrar sesión. • RF-04: Recuperar contraseña.
+	RF-01 a RF-04
+	Administración de productos
+	CRUD de productos: crear, actualizar, eliminar y consultar con categorías, precios, inventario, etc.
+	Se detalla como RF-05 Administrar productos, que incluye creación, modificación y eliminación.
+	RF-05
+	Carrito de compras
+	Agregar, modificar y eliminar productos; persistencia por usuario autenticado.
+	Corresponde a RF-06 Gestionar carrito de compras, descrito con sus subfunciones.
+	RF-06
+	Búsqueda de productos
+	Barra superior de búsqueda con resultados relevantes.
+	Identificado en el documento como RF-07 Búsqueda de productos (incluye búsqueda exacta y difusa).
+	RF-07
+	Filtro de productos
+	Filtrar por categoría, referencia o tipo.
+	Registrado como RF-08 Filtrado de productos, dependiente de la búsqueda y el catálogo.
+	RF-08
+	
+
+Conclusión:
+Los 5 requerimientos del Sprint 2 ya están definidos y numerados en el documento principal del Proyecto Alkosto Pereira, desde el RF-01 hasta el RF-08.
+Esto significa que el Sprint 2 está abarcando la primera mitad del catálogo funcional base del sistema, concentrándose en el módulo de ventas y catálogo principal.
+
+
+
+
+
+
+
+
+
+
+Plan de Pruebas según SWEBOK
+Objetivo:
+ Definir el alcance, estrategia, entornos, responsables y criterios de éxito del proceso de pruebas en el proyecto Alkosto Pereira.
+Alcance:
+Se evaluarán las funcionalidades del backend y frontend relacionadas con el flujo principal de usuario: autenticación, búsqueda, carrito de compras, gestión de productos y checkout.
+Criterios de entrada:
+                                                               * Código fuente compilado y funcional.
+                                                               * Base de datos inicial cargada.
+                                                               * Entorno de pruebas (staging) configurado.
+Criterios de salida:
+                                                               * 100 % de los casos críticos ejecutados.
+                                                               * 0 defectos críticos abiertos.
+                                                               * Validación del Product Owner aprobada.
+Herramientas:
+PyTest, Postman, Selenium, JMeter, OWASP ZAP, Playwright.
+Entorno de Pruebas:
+ Servidor staging con base de datos PostgreSQL, frontend React, y API Django.
+Roles y Responsabilidades:
+
+
+Rol
+	Responsabilidad
+	QA Lead
+	Diseñar y coordinar las pruebas
+	Desarrollador
+	Ejecutar pruebas unitarias y corregir defectos
+	Product Owner
+	Validar pruebas de aceptación
+	DevOps
+	Configurar entornos y CI/CD
+	
+
+
+
+Cronograma Tentativo:
+                                                               * Semana 1: Diseño de casos.
+                                                               * Semana 2: Ejecución unitarias e integración.
+                                                               * Semana 3: Pruebas funcionales y sistema.
+                                                               * Semana 4: Aceptación y cierre.
+4. Diseño de plan de pruebas. 
+4.1 Pruebas Unitarias
+
+
+ID
+	Nombre de la Prueba
+	Objetivo
+	Precondiciónes
+	Pasos
+	Resultado Esperado
+	Prioridad
+	Componente
+	UT-01
+	Validación, creación de usuario
+	Verificar que User.create() valide email y guarde contraseña hasheada.
+	Entorno de pruebas unitarias configurado.
+	Ejecutar función con email válido y password.
+	Usuario creado; contraseña almacenada en hash.
+	Alta
+	Back
+	UT-02
+	Cálculo subtotal carrito
+	Comprobar que calculate_subtotal() retorna la suma correcta.
+	Función disponible.
+	Ingresar 3 ítems con precio y cantidad.
+	Total correcto según fórmula.
+	Crítica
+	Back
+	UT-03
+	Aplicar descuento por cupón
+	Validar función de descuentos según tipo.
+	Cupones registrados.
+	Aplicar cupón % y cupón fijo.
+	Total ajustado correctamente.
+	Alta
+	Back
+	UT-04
+	Normalización de búsqueda
+	Asegurar limpieza de acentos y mayúsculas.
+	Función importada.
+	Ingresar texto con acentos y espacios.
+	Texto normalizado.
+	Alta
+	Back
+	UT-05
+	Validación botón login
+	Comprobar desactivación de botón con campos vacíos.
+	Componente login montado.
+	Renderizar con campos vacíos / llenos.
+	Botón cambia de estado correctamente.
+	Media
+	Front
+	UT-06
+	Cálculo impuestos
+	Validar cálculo de impuestos por región.
+	Tabla de impuestos disponible.
+	Llamar a función con total y región.
+	Impuesto calculado correctamente.
+	Alta
+	Back
+	
+
+4.2 Pruebas de integración. 
+
+
+ID
+	Nombre de la Prueba
+	Objetivo
+	Precondiciones
+	Pasos
+	Resultado Esperado
+	Prioridad
+	Componente
+	IN-01
+	Registro → persistencia en BD
+	Validar que el endpoint /register guarde usuario y correo.
+	Backend y BD en staging.
+	POST /register con datos válidos.
+	Usuario creado; correo en logs.
+	Alta
+	Back + BD
+	IN-02
+	Listado de productos por categoría
+	Validar la comunicación API–BD.
+	Categoría con productos en BD.
+	GET /api/categories/{id}/products.
+	Retorna productos paginados correctos.
+	Alta
+	Back + BD
+	IN-03
+	Agregar producto al carrito
+	Validar inserción de línea en BD.
+	Usuario logueado; stock disponible.
+	POST /api/cart/add.
+	Línea creada/actualizada en carrito.
+	Crítica
+	Back + BD
+	IN-04
+	Checkout genera pedido
+	Confirmar creación de pedido y líneas.
+	Carrito con productos.
+	POST /api/checkout.
+	Pedido y líneas creados; carrito vacío.
+	Crítica
+	Back + BD
+	IN-05
+	Búsqueda ↔ índice de datos
+	Validar coherencia entre índice y BD.
+	Índice poblado.
+	GET /api/search?q=term.
+	IDs devueltos coinciden con BD.
+	Alta
+	Back + BD
+	IN-06
+	Carga de imagen de producto
+	Validar subida y almacenamiento correcto.
+	Admin logueado.
+	POST imagen a /api/products/{id}/image.
+	Imagen guardada y accesible.
+	Media
+	Back + Storage
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.3 Pruebas Funcionales / sistema
+
+
+ID
+	Nombre de la Prueba
+	Objetivo
+	Precondiciones
+	Pasos
+	Resultado Esperado
+	Prioridad
+	Componente
+	FC-01
+	Registro y activación de usuario
+	Validar flujo de registro y activación.
+	Ambiente con correo simulado.
+	Registrar → verificar token → activar → login.
+	Usuario activo y login exitoso.
+	Crítica
+	Full stack
+	FC-02
+	Flujo completo de compra
+	Validar compra exitosa end-to-end.
+	Producto disponible.
+	Buscar → agregar → checkout → confirmar.
+	Pedido creado con confirmación.
+	Crítica
+	Full stack
+	FC-03
+	Manejo de stock insuficiente
+	Validar error por falta de stock.
+	Producto con stock limitado.
+	Agregar qty mayor al stock → checkout.
+	Mensaje de error y ajuste de carrito.
+	Alta
+	Full stack
+	FC-04
+	Gestión de productos (admin)
+	Validar CRUD completo de producto.
+	Usuario admin.
+	Crear → editar → publicar → consultar.
+	Producto visible en catálogo.
+	Alta
+	Front + Back
+	FC-05
+	Recuperar contraseña
+	Validar flujo de recuperación.
+	Usuario con correo válido.
+	Enviar solicitud → token → nueva clave → login.
+	Clave actualizada correctamente.
+	Alta
+	Back + Front
+	FC-06
+	Lista de deseos
+	Validar gestión de wishlist.
+	Usuario logueado.
+	Agregar producto a lista → verificar.
+	Producto guardado en lista.
+	Media
+	Front + Back
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.4 Pruebas de aceptación. 
+ID
+	Nombre de la Prueba
+	Objetivo
+	Precondiciones
+	Pasos
+	Resultado Esperado
+	Prioridad
+	Componente
+	AC-01
+	Flujo completo de compra
+	Validar cumplimiento de RF y tiempos.
+	Entorno listo.
+	Registrar → buscar → comprar → confirmar.
+	Compra finalizada correctamente.
+	Crítica
+	Full stack
+	AC-02
+	Relevancia de búsqueda
+	Confirmar resultados adecuados.
+	Catálogo poblado.
+	Buscar 10 términos comunes.
+	Resultados relevantes < 1s.
+	Alta
+	Back
+	AC-03
+	Experiencia de checkout
+	Evaluar UX del flujo.
+	Usuario logueado.
+	Realizar checkout y contar pasos.
+	≤3 pasos; mensajes claros.
+	Alta
+	Front
+	AC-04
+	Panel administrativo
+	Validar gestión de inventario y reportes.
+	Usuario admin.
+	Modificar stock; consultar reportes.
+	Cambios reflejados correctamente.
+	Media
+	Back + Front
+	AC-05
+	Accesibilidad WCAG
+	Verificar cumplimiento AA en flujos críticos.
+	Página deployada.
+	Revisar contraste y navegación teclado.
+	Cumple normas principales.
+	Media
+	Front
+	AC-06
+	Notificaciones
+	Validar correos automáticos.
+	Servicio de notificaciones activo.
+	Completar pedido → revisar log/email.
+	Mensaje correcto y recibido.
+	Media
+	Back
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.5 Pruebas de Rendimiento. 
+
+
+ID
+	Nombre de la Prueba
+	Objetivo
+	Precondiciones
+	Pasos
+	Resultado Esperado
+	Prioridad
+	Componente
+	PERF-01
+	Carga búsqueda
+	Medir tiempo de respuesta con 200 RPS.
+	Dataset realista.
+	Ejecutar JMeter/K6.
+	p95 < 2s, error <1%.
+	Alta
+	Back
+	PERF-02
+	Carga listado producto
+	Evaluar paginación y latencia.
+	Base con datos reales.
+	100 usuarios concurrentes.
+	95% < 2s.
+	Media
+	Back
+	PERF-03
+	Estrés en checkout
+	Ver comportamiento ante picos.
+	Carritos preparados.
+	500 usuarios simultáneos.
+	Sistema estable sin corrupción.
+	Crítica
+	Full stack
+	PERF-04
+	Performance Front
+	Medir LCP y FCP.
+	Build optimizado.
+	Cargar catálogo.
+	LCP < 2.5s, FCP < 1s.
+	Alta
+	Front
+	PERF-05
+	Concurrencia carrito
+	Validar integridad de stock.
+	Usuarios simultáneos.
+	50 usuarios modifican carritos.
+	Sin conflictos ni errores.
+	Alta
+	Back + BD
+	PERF-06
+	Consultas a gran escala
+	Evaluar rendimiento BD.
+	10k registros.
+	Ejecutar reportes.
+	Consultas < 3s.
+	Media
+	BD
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.6 Pruebas de seguridad
+
+
+ID
+	Nombre de la Prueba
+	Objetivo
+	Precondiciones
+	Pasos
+	Resultado Esperado
+	Prioridad
+	Componente
+	SEC-01
+	SQL Injection
+	Validar protección ante inyección.
+	Endpoint /search.
+	Enviar payload SQL.
+	Sin error ni filtración.
+	Crítica
+	Back
+	SEC-02
+	XSS reflejado
+	Prevenir ejecución de scripts.
+	Formulario búsqueda.
+	Ingresar <script>alert(1)</script>.
+	Texto escapado, sin ejecución.
+	Crítica
+	Front
+	SEC-03
+	CSRF en formularios
+	Verificar protección CSRF.
+	Token activo.
+	POST sin token.
+	Error 403 Forbidden.
+	Alta
+	Back
+	SEC-04
+	Autorización admin
+	Comprobar acceso restringido.
+	Usuario normal logueado.
+	GET /api/admin.
+	403 Forbidden.
+	Crítica
+	Back
+	SEC-05
+	Fuerza bruta login
+	Validar bloqueo temporal.
+	IP fija.
+	50 intentos fallidos.
+	Bloqueo / Captcha.
+	Alta
+	Back
+	SEC-06
+	Inyección en metadata
+	Asegurar sanitización EXIF.
+	Endpoint upload.
+	Subir imagen maliciosa.
+	Rechazo / limpieza metadata.
+	Media
+	Back
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+4.7 Pruebas de compatibilidad. 
+
+
+
+
+ID
+	Nombre de la Prueba
+	Objetivo
+	Precondiciones
+	Pasos
+	Resultado Esperado
+	Prioridad
+	Componente
+	COMP-01
+	Chrome Desktop
+	Validar flujo de compra.
+	Chrome 120-121.
+	Comprar producto.
+	Flujo correcto y sin errores.
+	Alta
+	Front
+	COMP-02
+	Safari iOS
+	Verificar funcionalidad en móvil.
+	iPhone iOS 17.
+	Flujo compra y login.
+	Sin errores visuales.
+	Alta
+	Front
+	COMP-03
+	Firefox Android
+	Validar búsqueda y filtros.
+	Firefox móvil.
+	Aplicar filtros.
+	UI y resultados correctos.
+	Media
+	Front
+	COMP-04
+	Tablet / Responsive
+	Validar diseño adaptable.
+	iPad o 768×1024.
+	Navegar catálogo.
+	Layout adaptado.
+	Media
+	Front
+	COMP-05
+	Versiones API
+	Compatibilidad entre v1 y v2.
+	APIs activas.
+	Consultar endpoints v1/v2.
+	Respuestas correctas y compatibles.
+	Media
+	Back
+	COMP-06
+	Navegador sin JS
+	Comportamiento degradado.
+	Desactivar JS.
+	Acceder catálogo/login.
+	Contenido accesible o aviso claro.
+	Baja
+	Front
+	
+
+[a]Polyfills: permiten usar nuevas funciones web en navegadores que ya no tienen soporte nativo.

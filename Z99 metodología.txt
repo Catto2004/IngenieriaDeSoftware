@@ -1,0 +1,648 @@
+## METODOLOGÍA DE ANÁLISIS
+
+### Problemas Identificados en la Versión Original:
+1. **Falta de especificidad técnica** - Los criterios no definen valores exactos, formatos o comportamientos específicos
+2. **Ausencia de precondiciones claras** - No se especifican estados iniciales requeridos
+3. **Criterios de validación vagos** - "datos válidos", "correctamente" son términos ambiguos
+4. **Falta de casos edge** - No se consideran escenarios límite o excepcionales
+5. **Métricas de rendimiento insuficientes** - Solo tiempos generales sin especificaciones técnicas
+6. **Ausencia de datos de prueba** - No se definen conjuntos de datos específicos para testing
+
+---
+
+## RF-01: REGISTRO DE USUARIO - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Base de datos limpia con tablas `api_customuser`, `api_category`, `api_brand` creadas
+- Servicio de email configurado y funcional
+- Endpoints `/api/auth/register/` y `/api/auth/verify-email/` disponibles
+- Frontend con página `/register` implementada
+
+### Datos de Prueba Definidos:
+```json
+Usuario válido: {
+  "username": "testuser123",
+  "email": "test@alkosto.com",
+  "password": "TestPass123!",
+  "password2": "TestPass123!",
+  "first_name": "Juan",
+  "last_name": "Pérez"
+}
+
+Usuario inválido: {
+  "username": "a", // < 3 caracteres
+  "email": "invalid-email", // formato incorrecto
+  "password": "123", // < 8 caracteres
+  "password2": "456" // no coincide
+}
+```
+
+### Criterios de Aceptación Detallados:
+
+**CA-01.1: Formulario de Registro - Caso Exitoso**
+- **PRECONDICIÓN**: Usuario accede a `/register` desde navegador Chrome/Firefox/Safari
+- **DADO** que el formulario de registro está cargado con campos: username, email, password, password2, first_name, last_name
+- **CUANDO** el usuario ingresa datos válidos según especificación y hace clic en "Registrarse"
+- **ENTONCES**:
+  - El sistema debe responder con HTTP 201
+  - El usuario debe recibir mensaje: "Cuenta creada exitosamente. Revisa tu email para verificar tu cuenta"
+  - Se debe crear registro en BD con `is_active=False`
+  - Se debe enviar email a la dirección especificada
+  - El email debe contener enlace con token de verificación válido por 24 horas
+  - El usuario debe ser redirigido a página de confirmación
+
+**CA-01.2: Validación de Username**
+- **PRECONDICIÓN**: Formulario de registro cargado
+- **DADO** que el usuario intenta registrarse
+- **CUANDO** ingresa username con menos de 3 caracteres O más de 150 caracteres O caracteres especiales no permitidos
+- **ENTONCES**:
+  - Debe mostrar error específico: "El nombre de usuario debe tener entre 3 y 150 caracteres y solo contener letras, números y guiones"
+  - El campo debe resaltarse en rojo
+  - No debe enviarse la petición al servidor
+  - El formulario debe permanecer en la misma página
+
+**CA-01.3: Validación de Email**
+- **PRECONDICIÓN**: Formulario de registro cargado
+- **DADO** que el usuario intenta registrarse
+- **CUANDO** ingresa email con formato inválido (sin @, sin dominio, etc.) O email ya existente en BD
+- **ENTONCES**:
+  - Debe mostrar error específico: "Formato de email inválido" O "Este email ya está registrado"
+  - El campo debe resaltarse en rojo
+  - No debe enviarse la petición al servidor
+
+**CA-01.4: Validación de Contraseña**
+- **PRECONDICIÓN**: Formulario de registro cargado
+- **DADO** que el usuario intenta registrarse
+- **CUANDO** ingresa contraseña que no cumple criterios: < 8 caracteres, sin mayúscula, sin número, sin carácter especial
+- **ENTONCES**:
+  - Debe mostrar error específico: "La contraseña debe tener al menos 8 caracteres, incluir mayúscula, número y carácter especial"
+  - Debe mostrar indicador visual de fortaleza de contraseña
+  - No debe enviarse la petición al servidor
+
+**CA-01.5: Verificación de Email**
+- **PRECONDICIÓN**: Usuario registrado con `is_active=False` y email enviado
+- **DADO** que el usuario recibe email de verificación
+- **CUANDO** hace clic en el enlace de verificación dentro de las 24 horas
+- **ENTONCES**:
+  - Debe ser redirigido a página de confirmación exitosa
+  - El campo `is_active` debe cambiar a `True` en BD
+  - El token de verificación debe invalidarse
+  - El usuario debe poder hacer login inmediatamente
+
+**CA-01.6: Expiración de Token de Verificación**
+- **PRECONDICIÓN**: Usuario registrado hace 25 horas
+- **DADO** que el usuario intenta usar el enlace de verificación
+- **CUANDO** hace clic en el enlace expirado
+- **ENTONCES**:
+  - Debe mostrar mensaje: "El enlace de verificación ha expirado"
+  - Debe ofrecer opción de reenviar email de verificación
+  - No debe activar la cuenta
+
+---
+
+## RF-02: INICIO DE SESIÓN - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Usuario registrado y verificado (`is_active=True`)
+- Endpoints `/api/auth/login/` y `/api/auth/refresh/` disponibles
+- Frontend con página `/login` implementada
+- Sistema de tokens JWT configurado
+
+### Datos de Prueba Definidos:
+```json
+Credenciales válidas: {
+  "email": "test@alkosto.com",
+  "password": "TestPass123!"
+}
+
+Credenciales inválidas: {
+  "email": "wrong@alkosto.com",
+  "password": "WrongPass123!"
+}
+```
+
+### Criterios de Aceptación Detallados:
+
+**CA-02.1: Login Exitoso**
+- **PRECONDICIÓN**: Usuario con cuenta activa (`is_active=True`)
+- **DADO** que el usuario accede a `/login`
+- **CUANDO** ingresa credenciales válidas y hace clic en "Iniciar Sesión"
+- **ENTONCES**:
+  - El sistema debe responder con HTTP 200
+  - Debe recibir tokens: `access_token` (expira en 5 horas) y `refresh_token` (expira en 7 días)
+  - Debe ser redirigido a `/dashboard` o página solicitada originalmente
+  - El token debe almacenarse en localStorage/sessionStorage
+  - Debe aparecer indicador de usuario logueado en header
+
+**CA-02.2: Login con Credenciales Incorrectas**
+- **PRECONDICIÓN**: Usuario con cuenta activa
+- **DADO** que el usuario accede a `/login`
+- **CUANDO** ingresa email O contraseña incorrectos
+- **ENTONCES**:
+  - El sistema debe responder con HTTP 401
+  - Debe mostrar mensaje genérico: "Credenciales incorrectas"
+  - NO debe revelar si el email existe o no
+  - Debe implementar delay de 2 segundos antes de permitir nuevo intento
+  - Después de 5 intentos fallidos, debe bloquear por 15 minutos
+
+**CA-02.3: Login con Cuenta Inactiva**
+- **PRECONDICIÓN**: Usuario con `is_active=False`
+- **DADO** que el usuario intenta hacer login
+- **CUANDO** ingresa credenciales correctas
+- **ENTONCES**:
+  - El sistema debe responder con HTTP 403
+  - Debe mostrar mensaje: "Cuenta no verificada. Revisa tu email para activar tu cuenta"
+  - Debe ofrecer opción de reenviar email de verificación
+
+**CA-02.4: Renovación Automática de Token**
+- **PRECONDICIÓN**: Usuario autenticado con token próximo a expirar (restan 30 minutos)
+- **DADO** que el usuario está navegando en la aplicación
+- **CUANDO** el sistema detecta proximidad de expiración
+- **ENTONCES**:
+  - Debe renovar automáticamente el access_token usando refresh_token
+  - No debe interrumpir la navegación del usuario
+  - Debe actualizar el token en almacenamiento local
+  - Si la renovación falla, debe redirigir al login
+
+**CA-02.5: Protección de Rutas Sensibles**
+- **PRECONDICIÓN**: Usuario no autenticado
+- **DADO** que el usuario intenta acceder a rutas protegidas: `/cart`, `/profile`, `/orders`, `/admin/*`
+- **CUANDO** no tiene token válido
+- **ENTONCES**:
+  - Debe ser redirigido a `/login`
+  - Debe guardar la URL original para redirección post-login
+  - Debe mostrar mensaje: "Debes iniciar sesión para acceder a esta página"
+
+---
+
+## RF-03: CERRAR SESIÓN - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Usuario autenticado con tokens válidos
+- Endpoint `/api/auth/logout/` disponible
+- Frontend con botón de logout implementado
+
+### Criterios de Aceptación Detallados:
+
+**CA-03.1: Logout Exitoso**
+- **PRECONDICIÓN**: Usuario autenticado navegando en la aplicación
+- **DADO** que el usuario hace clic en "Cerrar Sesión" en el header
+- **CUANDO** confirma la acción en modal de confirmación
+- **ENTONCES**:
+  - El sistema debe responder con HTTP 200
+  - El access_token debe ser agregado a blacklist en servidor
+  - Todos los datos de sesión deben eliminarse del cliente (localStorage, sessionStorage, cookies)
+  - Debe ser redirigido a página principal (`/`)
+  - Debe mostrar mensaje: "Sesión cerrada exitosamente"
+
+**CA-03.2: Invalidación de Token en Servidor**
+- **PRECONDICIÓN**: Usuario autenticado
+- **DADO** que el usuario hace logout
+- **CUANDO** el logout es exitoso
+- **ENTONCES**:
+  - El token debe ser marcado como inválido en BD
+  - Cualquier petición posterior con ese token debe retornar HTTP 401
+  - El refresh_token también debe invalidarse
+
+**CA-03.3: Limpieza Completa de Datos Cliente**
+- **PRECONDICIÓN**: Usuario con datos en cliente (carrito, preferencias, etc.)
+- **DADO** que el usuario hace logout
+- **CUANDO** el logout es exitoso
+- **ENTONCES**:
+  - Debe eliminar: tokens, datos de usuario, carrito temporal, preferencias
+  - Debe mantener: configuración de idioma, tema (si aplica)
+  - Debe resetear estado de la aplicación a inicial
+
+---
+
+## RF-04: RECUPERACIÓN DE CONTRASEÑA - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Usuario registrado y activo
+- Servicio de email configurado
+- Endpoints `/api/auth/forgot-password/` y `/api/auth/reset-password/` disponibles
+- Frontend con páginas de recuperación implementadas
+
+### Criterios de Aceptación Detallados:
+
+**CA-04.1: Solicitud de Reset de Contraseña**
+- **PRECONDICIÓN**: Usuario con cuenta activa
+- **DADO** que el usuario accede a "Olvidé mi contraseña"
+- **CUANDO** ingresa email válido registrado en el sistema
+- **ENTONCES**:
+  - El sistema debe responder con HTTP 200
+  - Debe mostrar mensaje: "Si el email existe, recibirás instrucciones para restablecer tu contraseña"
+  - Debe enviar email con enlace de reset válido por 1 hora
+  - Debe registrar intento de reset en BD con timestamp
+
+**CA-04.2: Reset con Email No Registrado**
+- **PRECONDICIÓN**: Email no existe en BD
+- **DADO** que el usuario ingresa email no registrado
+- **CUANDO** hace clic en "Enviar instrucciones"
+- **ENTONCES**:
+  - Debe mostrar el MISMO mensaje que para email válido (por seguridad)
+  - NO debe enviar email
+  - NO debe revelar que el email no existe
+
+**CA-04.3: Procesamiento de Enlace de Reset**
+- **PRECONDICIÓN**: Usuario recibió email de reset válido
+- **DADO** que el usuario hace clic en el enlace del email
+- **CUANDO** el enlace es válido y no ha expirado
+- **ENTONCES**:
+  - Debe ser redirigido a formulario de nueva contraseña
+  - Debe mostrar campos: nueva contraseña, confirmar contraseña
+  - Debe validar fortaleza de contraseña en tiempo real
+
+**CA-04.4: Cambio de Contraseña Exitoso**
+- **PRECONDICIÓN**: Usuario en formulario de nueva contraseña
+- **DADO** que el usuario ingresa contraseña válida y confirmación
+- **CUANDO** hace clic en "Cambiar contraseña"
+- **ENTONCES**:
+  - Debe actualizar contraseña en BD (hash)
+  - Debe invalidar TODOS los tokens existentes del usuario
+  - Debe enviar email de confirmación de cambio
+  - Debe redirigir a login con mensaje: "Contraseña cambiada exitosamente"
+
+**CA-04.5: Expiración de Token de Reset**
+- **PRECONDICIÓN**: Token de reset expirado (más de 1 hora)
+- **DADO** que el usuario intenta usar enlace expirado
+- **CUANDO** hace clic en el enlace
+- **ENTONCES**:
+  - Debe mostrar mensaje: "El enlace ha expirado"
+  - Debe ofrecer opción de solicitar nuevo enlace
+  - Debe invalidar el token expirado
+
+---
+
+## RF-05: ADMINISTRACIÓN DE PRODUCTOS - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Usuario con rol de administrador (`is_staff=True`)
+- Endpoints CRUD de productos disponibles
+- Sistema de upload de imágenes configurado
+- Frontend con panel de administración implementado
+
+### Datos de Prueba Definidos:
+```json
+Producto válido: {
+  "name": "iPhone 15 Pro Max",
+  "slug": "iphone-15-pro-max",
+  "sku": "IPH15PM256",
+  "category": 1,
+  "brand": 1,
+  "description": "El iPhone más avanzado...",
+  "price": 5499000,
+  "original_price": 6199000,
+  "stock": 45,
+  "image": "https://example.com/image.jpg",
+  "tags": ["5g", "ios", "premium"],
+  "is_active": true,
+  "is_featured": true
+}
+```
+
+### Criterios de Aceptación Detallados:
+
+**CA-05.1: Crear Producto Exitoso**
+- **PRECONDICIÓN**: Administrador autenticado en panel de productos
+- **DADO** que el administrador hace clic en "Nuevo Producto"
+- **CUANDO** completa todos los campos obligatorios con datos válidos
+- **ENTONCES**:
+  - Debe crear producto con estado `is_active=False` (borrador)
+  - Debe generar slug único automáticamente
+  - Debe calcular `discount_percentage` si hay `original_price`
+  - Debe mostrar mensaje: "Producto creado exitosamente"
+  - Debe redirigir a página de edición del producto
+
+**CA-05.2: Validación de Campos Obligatorios**
+- **PRECONDICIÓN**: Formulario de nuevo producto abierto
+- **DADO** que el administrador intenta guardar
+- **CUANDO** deja campos obligatorios vacíos: name, price, category, brand
+- **ENTONCES**:
+  - Debe mostrar errores específicos para cada campo faltante
+  - Debe resaltar campos en rojo
+  - No debe guardar el producto
+  - Debe mantener datos ingresados en otros campos
+
+**CA-05.3: Validación de Precios**
+- **PRECONDICIÓN**: Formulario de producto abierto
+- **DADO** que el administrador ingresa precios
+- **CUANDO** ingresa precio negativo O original_price menor que price
+- **ENTONCES**:
+  - Debe mostrar error: "El precio debe ser mayor a 0" O "El precio original debe ser mayor al precio actual"
+  - Debe prevenir el guardado
+  - Debe recalcular descuento automáticamente cuando sea válido
+
+**CA-05.4: Gestión de Imágenes**
+- **PRECONDICIÓN**: Producto creado con imagen principal
+- **DADO** que el administrador edita el producto
+- **CUANDO** sube nueva imagen O elimina imagen existente
+- **ENTONCES**:
+  - Debe validar formato (JPG, PNG, WebP) y tamaño (< 5MB)
+  - Debe mostrar preview de imagen antes de guardar
+  - Debe actualizar URL de imagen en BD
+  - Debe eliminar imagen anterior del storage si se reemplaza
+
+**CA-05.5: Estados de Publicación**
+- **PRECONDICIÓN**: Producto en estado borrador
+- **DADO** que el administrador cambia estado a "Publicado"
+- **CUANDO** hace clic en "Publicar"
+- **ENTONCES**:
+  - Debe cambiar `is_active=True`
+  - Debe aparecer en búsquedas públicas inmediatamente
+  - Debe enviar notificación a usuarios suscritos (si aplica)
+  - Debe mostrar fecha de publicación
+
+**CA-05.6: Eliminación de Producto**
+- **PRECONDICIÓN**: Producto existente sin órdenes asociadas
+- **DADO** que el administrador selecciona producto para eliminar
+- **CUANDO** confirma eliminación en modal
+- **ENTONCES**:
+  - Debe eliminar producto de BD
+  - Debe eliminar imágenes asociadas del storage
+  - Debe eliminar items del carrito que contengan este producto
+  - Debe mostrar mensaje: "Producto eliminado exitosamente"
+
+---
+
+## RF-06: CARRITO DE COMPRAS - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Usuario autenticado
+- Productos disponibles con stock > 0
+- Endpoints de carrito disponibles
+- Frontend con funcionalidad de carrito implementada
+
+### Criterios de Aceptación Detallados:
+
+**CA-06.1: Agregar Producto al Carrito**
+- **PRECONDICIÓN**: Usuario autenticado viendo producto con stock disponible
+- **DADO** que el usuario hace clic en "Agregar al carrito"
+- **CUANDO** el producto tiene stock > 0
+- **ENTONCES**:
+  - Debe agregar producto con cantidad 1 al carrito
+  - Debe mostrar mensaje: "Producto agregado al carrito"
+  - Debe actualizar contador de items en header
+  - Debe recalcular totales automáticamente
+  - Debe persistir en BD asociado al usuario
+
+**CA-06.2: Agregar Producto Sin Stock**
+- **PRECONDICIÓN**: Producto con stock = 0
+- **DADO** que el usuario intenta agregar producto sin stock
+- **CUANDO** hace clic en "Agregar al carrito"
+- **ENTONCES**:
+  - Debe mostrar mensaje: "Producto agotado"
+  - Debe deshabilitar botón de agregar
+  - Debe mostrar opción de notificación cuando esté disponible
+
+**CA-06.3: Modificar Cantidad en Carrito**
+- **PRECONDICIÓN**: Producto en carrito con cantidad 1
+- **DADO** que el usuario modifica cantidad usando controles +/- o input
+- **CUANDO** cambia cantidad a valor válido (1-99)
+- **ENTONCES**:
+  - Debe actualizar cantidad en BD inmediatamente
+  - Debe recalcular subtotal del item
+  - Debe recalcular total del carrito
+  - Debe validar que cantidad no exceda stock disponible
+
+**CA-06.4: Eliminar Producto del Carrito**
+- **PRECONDICIÓN**: Producto en carrito
+- **DADO** que el usuario hace clic en "Eliminar" del item
+- **CUANDO** confirma eliminación
+- **ENTONCES**:
+  - Debe eliminar item del carrito en BD
+  - Debe actualizar totales automáticamente
+  - Debe mostrar mensaje: "Producto eliminado del carrito"
+  - Si carrito queda vacío, debe mostrar mensaje apropiado
+
+**CA-06.5: Persistencia del Carrito**
+- **PRECONDICIÓN**: Usuario con productos en carrito
+- **DADO** que el usuario cierra navegador y regresa
+- **CUANDO** inicia sesión nuevamente
+- **ENTONCES**:
+  - Debe restaurar carrito completo desde BD
+  - Debe mostrar productos con cantidades correctas
+  - Debe recalcular totales
+  - Debe verificar disponibilidad de stock
+
+**CA-06.6: Cálculo de Totales**
+- **PRECONDICIÓN**: Carrito con múltiples productos
+- **DADO** que el usuario visualiza el carrito
+- **CUANDO** hay productos con diferentes precios
+- **ENTONCES**:
+  - Debe calcular subtotal = Σ(precio × cantidad)
+  - Debe calcular impuestos = subtotal × 19% (IVA Colombia)
+  - Debe calcular total = subtotal + impuestos
+  - Debe mostrar desglose claro de cada componente
+
+---
+
+## RF-07: BÚSQUEDA DE PRODUCTOS - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Productos indexados en sistema de búsqueda
+- Endpoint `/api/products/search/` disponible
+- Frontend con barra de búsqueda global implementada
+- Índices de búsqueda optimizados
+
+### Criterios de Aceptación Detallados:
+
+**CA-07.1: Búsqueda Básica Exitosa**
+- **PRECONDICIÓN**: Sistema con productos indexados
+- **DADO** que el usuario ingresa término de búsqueda válido (ej: "iphone")
+- **CUANDO** hace clic en buscar O presiona Enter
+- **ENTONCES**:
+  - Debe completar búsqueda en < 500ms
+  - Debe mostrar resultados ordenados por relevancia
+  - Debe mostrar información: nombre, precio, imagen, rating
+  - Debe mostrar contador: "X productos encontrados"
+  - Debe permitir paginación si hay > 20 resultados
+
+**CA-07.2: Autocompletado en Tiempo Real**
+- **PRECONDICIÓN**: Usuario escribiendo en barra de búsqueda
+- **DADO** que el usuario escribe al menos 2 caracteres
+- **CUANDO** hay coincidencias en nombres de productos/marcas
+- **ENTONCES**:
+  - Debe mostrar dropdown con máximo 5 sugerencias
+  - Debe resaltar término buscado en sugerencias
+  - Debe actualizar sugerencias con debounce de 300ms
+  - Debe permitir selección con teclado (flechas + Enter)
+
+**CA-07.3: Búsqueda Difusa (Tolerancia a Errores)**
+- **PRECONDICIÓN**: Productos indexados con algoritmo de búsqueda difusa
+- **DADO** que el usuario busca con errores tipográficos
+- **CUANDO** escribe "iphne" en lugar de "iphone"
+- **ENTONCES**:
+  - Debe encontrar productos relacionados con similitud > 70%
+  - Debe mostrar mensaje: "¿Quisiste decir 'iphone'?"
+  - Debe permitir búsqueda con término corregido
+
+**CA-07.4: Búsqueda Sin Resultados**
+- **PRECONDICIÓN**: Término de búsqueda sin coincidencias
+- **DADO** que el usuario busca término inexistente
+- **CUANDO** no hay productos que coincidan
+- **ENTONCES**:
+  - Debe mostrar mensaje: "No se encontraron productos para 'término'"
+  - Debe sugerir términos relacionados
+  - Debe mostrar categorías populares
+  - Debe ofrecer enlaces a páginas de categorías
+
+**CA-07.5: Rendimiento de Búsqueda**
+- **PRECONDICIÓN**: Sistema bajo carga normal
+- **DADO** que múltiples usuarios realizan búsquedas simultáneas
+- **CUANDO** se ejecutan búsquedas concurrentes
+- **ENTONCES**:
+  - 95% de búsquedas deben completarse en < 500ms
+  - 99% de búsquedas deben completarse en < 1000ms
+  - No debe haber timeouts en búsquedas válidas
+  - Debe manejar hasta 100 búsquedas concurrentes
+
+**CA-07.6: Historial de Búsquedas**
+- **PRECONDICIÓN**: Usuario con búsquedas previas
+- **DADO** que el usuario accede a la barra de búsqueda
+- **CUANDO** hace clic en el campo de búsqueda
+- **ENTONCES**:
+  - Debe mostrar últimas 5 búsquedas realizadas
+  - Debe permitir seleccionar búsqueda del historial
+  - Debe persistir historial en localStorage
+  - Debe permitir limpiar historial
+
+---
+
+## RF-08: FILTRO DE PRODUCTOS - CRITERIOS MEJORADOS
+
+### Precondiciones del Sistema:
+- Productos con categorías, marcas y precios definidos
+- Endpoints de filtrado disponibles
+- Frontend con controles de filtro implementados
+
+### Criterios de Aceptación Detallados:
+
+**CA-08.1: Filtro por Categoría**
+- **PRECONDICIÓN**: Resultados de búsqueda o lista de productos
+- **DADO** que el usuario ve lista de productos
+- **CUANDO** selecciona categoría específica (ej: "Celulares")
+- **ENTONCES**:
+  - Debe filtrar productos solo de esa categoría
+  - Debe actualizar contador: "X productos en Celulares"
+  - Debe mantener otros filtros activos
+  - Debe mostrar categoría seleccionada como "activa"
+
+**CA-08.2: Filtro por Rango de Precio**
+- **PRECONDICIÓN**: Productos con precios variados
+- **DADO** que el usuario selecciona rango de precio
+- **CUANDO** elige rango específico (ej: "$500,000 - $1,500,000")
+- **ENTONCES**:
+  - Debe mostrar solo productos dentro del rango
+  - Debe actualizar contador de resultados
+  - Debe permitir rango personalizado con sliders
+  - Debe validar que precio mínimo < precio máximo
+
+**CA-08.3: Filtro por Marca**
+- **PRECONDICIÓN**: Productos de múltiples marcas
+- **DADO** que el usuario selecciona marca específica
+- **CUANDO** elige marca (ej: "Apple")
+- **ENTONCES**:
+  - Debe mostrar solo productos de esa marca
+  - Debe actualizar contador de resultados
+  - Debe mostrar logo de marca si está disponible
+  - Debe permitir selección múltiple de marcas
+
+**CA-08.4: Combinación de Filtros**
+- **PRECONDICIÓN**: Múltiples filtros disponibles
+- **DADO** que el usuario aplica varios filtros simultáneamente
+- **CUANDO** selecciona categoría + precio + marca
+- **ENTONCES**:
+  - Debe mostrar productos que cumplan TODOS los criterios
+  - Debe mostrar filtros activos con opción de eliminar individualmente
+  - Debe actualizar contador de resultados combinados
+  - Debe mantener filtros al navegar entre páginas
+
+**CA-08.5: Filtros Dinámicos**
+- **PRECONDICIÓN**: Filtros aplicados con resultados limitados
+- **DADO** que el usuario tiene filtros activos
+- **CUANDO** los resultados cambian por otros filtros
+- **ENTONCES**:
+  - Debe actualizar opciones disponibles en otros filtros
+  - Debe deshabilitar opciones sin resultados
+  - Debe mostrar contador de productos por opción
+  - Debe mantener coherencia entre filtros
+
+**CA-08.6: Limpiar Filtros**
+- **PRECONDICIÓN**: Usuario con múltiples filtros aplicados
+- **DADO** que el usuario hace clic en "Limpiar filtros"
+- **CUANDO** confirma la acción
+- **ENTONCES**:
+  - Debe remover todos los filtros activos
+  - Debe mostrar todos los productos disponibles
+  - Debe resetear contadores a valores originales
+  - Debe mantener término de búsqueda si existe
+
+**CA-08.7: Paginación con Filtros**
+- **PRECONDICIÓN**: Resultados filtrados con más de 20 productos
+- **DADO** que el usuario navega entre páginas
+- **CUANDO** cambia de página (ej: página 2)
+- **ENTONCES**:
+  - Debe mantener todos los filtros activos
+  - Debe mostrar productos correspondientes a la página
+  - Debe actualizar indicador de página actual
+  - Debe permitir navegación rápida a primera/última página
+
+---
+
+## CRITERIOS DE ACEPTACIÓN TÉCNICOS GENERALES
+
+### Rendimiento Específico
+- **CA-TEC-01**: Tiempo de carga inicial de página < 2 segundos (First Contentful Paint)
+- **CA-TEC-02**: Tiempo de respuesta de API < 300ms (percentil 95)
+- **CA-TEC-03**: Actualización de carrito < 200ms
+- **CA-TEC-04**: Búsqueda con autocompletado < 100ms
+- **CA-TEC-05**: Carga de imágenes < 1 segundo
+
+### Seguridad Específica
+- **CA-SEG-01**: Contraseñas hasheadas con bcrypt (costo mínimo 12)
+- **CA-SEG-02**: Tokens JWT firmados con algoritmo HS256
+- **CA-SEG-03**: Rate limiting: máximo 5 intentos de login por IP cada 15 minutos
+- **CA-SEG-04**: Validación de entrada: sanitización de XSS en todos los campos
+- **CA-SEG-05**: HTTPS obligatorio en producción
+
+### Usabilidad Específica
+- **CA-US-01**: Formularios con validación en tiempo real (máximo 500ms de delay)
+- **CA-US-02**: Mensajes de error específicos y accionables
+- **CA-US-03**: Navegación por teclado completa (Tab, Enter, Escape)
+- **CA-US-04**: Responsive design: breakpoints 320px, 768px, 1024px, 1440px
+- **CA-US-05**: Accesibilidad: contraste mínimo 4.5:1, alt text en imágenes
+
+### Compatibilidad Específica
+- **CA-COMP-01**: Navegadores: Chrome 90+, Firefox 88+, Safari 14+, Edge 90+
+- **CA-COMP-02**: Dispositivos: iOS 12+, Android 8+
+- **CA-COMP-03**: Resoluciones: 320x568 a 2560x1440
+- **CA-COMP-04**: JavaScript deshabilitado: funcionalidad básica (sin AJAX)
+
+---
+
+## MÉTRICAS DE ÉXITO DETALLADAS
+
+### Funcionalidad
+- ✅ 100% de criterios de aceptación cumplidos
+- ✅ 0 errores críticos (severidad alta) en producción
+- ✅ 99.5% disponibilidad del sistema
+- ✅ 95% de funcionalidades disponibles 24/7
+
+### Rendimiento
+- ✅ Tiempo de carga promedio < 1.5 segundos
+- ✅ Tiempo de respuesta API < 250ms (percentil 95)
+- ✅ Throughput: 1000 requests/segundo
+- ✅ Uptime > 99.9%
+
+### Usuario
+- ✅ Tasa de conversión > 3%
+- ✅ Tiempo promedio de sesión > 4 minutos
+- ✅ Satisfacción del usuario > 4.2/5.0
+- ✅ Tasa de abandono de carrito < 70%
+
+### Calidad
+- ✅ Cobertura de pruebas > 80%
+- ✅ Bugs críticos resueltos en < 4 horas
+- ✅ Bugs menores resueltos en < 48 horas
+- ✅ Tiempo de despliegue < 10 minutos

@@ -1,0 +1,183 @@
+{
+  "info": {
+    "name": "Alkosto API Testing Suite - RF Validation",
+    "description": "Suite completa de pruebas para validación de Requerimientos Funcionales RF-01, RF-02, RF-06, RF-07",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "RF-01: Gestión de Usuarios",
+      "item": [
+        {
+          "name": "RF-01.1 - Registro de Usuario Válido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Generar datos únicos para el usuario",
+                  "const timestamp = Date.now();",
+                  "pm.globals.set('timestamp', timestamp);",
+                  "pm.globals.set('test_email', `usuario${timestamp}@test.com`);",
+                  "pm.globals.set('test_username', `usuario${timestamp}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// RF-01.1: Validar registro exitoso",
+                  "pm.test('RF-01.1 - Status code debe ser 201 (Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('RF-01.1 - Respuesta debe contener datos del usuario', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('user');",
+                  "    pm.expect(response.user).to.have.property('username');",
+                  "    pm.expect(response.user).to.have.property('email');",
+                  "});",
+                  "",
+                  "pm.test('RF-01.1 - Token debe ser generado', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('access');",
+                  "    pm.expect(response).to.have.property('refresh');",
+                  "    ",
+                  "    // Guardar tokens para pruebas posteriores",
+                  "    pm.globals.set('access_token', response.access);",
+                  "    pm.globals.set('refresh_token', response.refresh);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\\n  \\\"username\\\": \\\"{{test_username}}\\\",\\n  \\\"email\\\": \\\"{{test_email}}\\\",\\n  \\\"password\\\": \\\"Password123!\\\",\\n  \\\"first_name\\\": \\\"Usuario\\\",\\n  \\\"last_name\\\": \\\"Test\\\"\\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register", ""]
+            }
+          }
+        },
+        {
+          "name": "RF-01.2 - Login de Usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// RF-01.2: Validar login exitoso",
+                  "pm.test('RF-01.2 - Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('RF-01.2 - Tokens deben ser retornados', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('access');",
+                  "    pm.expect(response).to.have.property('refresh');",
+                  "    ",
+                  "    // Actualizar tokens globales",
+                  "    pm.globals.set('access_token', response.access);",
+                  "    pm.globals.set('refresh_token', response.refresh);",
+                  "});",
+                  "",
+                  "pm.test('RF-01.2 - Información del usuario debe estar presente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('user');",
+                  "    pm.expect(response.user).to.have.property('username');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\\n  \\\"username\\\": \\\"{{test_username}}\\\",\\n  \\\"password\\\": \\\"Password123!\\\"\\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "RF-02: Gestión de Productos",
+      "item": [
+        {
+          "name": "RF-02.1 - Listar Todos los Productos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// RF-02.1: Validar listado de productos",
+                  "pm.test('RF-02.1 - Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('RF-02.1 - Respuesta debe contener array de productos', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('results');",
+                  "    pm.expect(response.results).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('RF-02.1 - Productos deben tener estructura correcta', function () {",
+                  "    const response = pm.response.json();",
+                  "    if (response.results.length > 0) {",
+                  "        const producto = response.results[0];",
+                  "        pm.expect(producto).to.have.property('id');",
+                  "        pm.expect(producto).to.have.property('name');",
+                  "        pm.expect(producto).to.have.property('price');",
+                  "        pm.expect(producto).to.have.property('category');",
+                  "        pm.expect(producto).to.have.property('brand');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", ""]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ]
+}

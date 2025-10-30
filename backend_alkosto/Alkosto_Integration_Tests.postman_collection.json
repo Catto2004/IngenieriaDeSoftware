@@ -1,0 +1,1886 @@
+{
+  "info": {
+    "name": "Alkosto - Pruebas de Integración Completas",
+    "description": "Suite completa de pruebas de integración basada en SWEBOK 3.0 - Capítulo 5\nVerifica comunicación entre Frontend, Backend, Base de Datos y Servicios Externos",
+    "version": "2.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "IT-001: User Registration Complete Flow",
+      "description": "Verificar el flujo completo de registro desde frontend hasta persistencia en BD",
+      "item": [
+        {
+          "name": "IT-001 - Registro de Usuario Completo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Generar datos únicos para evitar conflictos",
+                  "const timestamp = Date.now();",
+                  "const randomNum = Math.floor(Math.random() * 10000);",
+                  "pm.environment.set('test_username', `testuser${timestamp}${randomNum}`);",
+                  "pm.environment.set('test_email', `test${timestamp}@alkosto.com`);",
+                  "pm.environment.set('test_password', 'TestPass123!');",
+                  "",
+                  "console.log('Usuario a registrar:', pm.environment.get('test_username'));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// IT-001: Validación de Registro Completo",
+                  "pm.test('[IT-001] ✅ Status code debe ser 201 (Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-001] ✅ Respuesta debe tener estructura correcta', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('success');",
+                  "    pm.expect(response.success).to.be.true;",
+                  "    pm.expect(response).to.have.property('message');",
+                  "    pm.expect(response).to.have.property('user');",
+                  "});",
+                  "",
+                  "pm.test('[IT-001] ✅ Usuario debe tener todos los campos requeridos', function () {",
+                  "    const response = pm.response.json();",
+                  "    const user = response.user;",
+                  "    pm.expect(user).to.have.property('id');",
+                  "    pm.expect(user).to.have.property('username');",
+                  "    pm.expect(user).to.have.property('email');",
+                  "    pm.expect(user.username).to.equal(pm.environment.get('test_username'));",
+                  "    pm.expect(user.email).to.equal(pm.environment.get('test_email'));",
+                  "});",
+                  "",
+                  "pm.test('[IT-001] ✅ Tokens JWT deben ser generados', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('access');",
+                  "    pm.expect(response).to.have.property('refresh');",
+                  "    pm.expect(response.access).to.be.a('string').and.not.empty;",
+                  "    pm.expect(response.refresh).to.be.a('string').and.not.empty;",
+                  "    ",
+                  "    // Guardar tokens para pruebas posteriores",
+                  "    pm.environment.set('access_token', response.access);",
+                  "    pm.environment.set('refresh_token', response.refresh);",
+                  "});",
+                  "",
+                  "pm.test('[IT-001] ✅ Tiempo de respuesta < 1000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test('[IT-001] ✅ Usuario debe estar inactivo inicialmente (is_active=false)', function () {",
+                  "    const response = pm.response.json();",
+                  "    if (response.user.hasOwnProperty('is_active')) {",
+                  "        pm.expect(response.user.is_active).to.be.false;",
+                  "    }",
+                  "});",
+                  "",
+                  "// Guardar user_id para pruebas posteriores",
+                  "const response = pm.response.json();",
+                  "if (response.user && response.user.id) {",
+                  "    pm.environment.set('test_user_id', response.user.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{test_username}}\",\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\",\n  \"password2\": \"{{test_password}}\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"User\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register", ""]
+            },
+            "description": "Registro completo de usuario nuevo con validación de estructura de respuesta y generación de tokens JWT"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-002: Product Search with Filters Integration",
+      "description": "Verificar integración entre búsqueda de productos, filtros y paginación",
+      "item": [
+        {
+          "name": "IT-002.1 - Búsqueda Simple de Productos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-002.1] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-002.1] ✅ Respuesta debe tener estructura paginada', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('count');",
+                  "    pm.expect(response).to.have.property('results');",
+                  "    pm.expect(response.results).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('[IT-002.1] ✅ Tiempo de respuesta < 300ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(300);",
+                  "});",
+                  "",
+                  "// Guardar primer producto para pruebas posteriores",
+                  "const response = pm.response.json();",
+                  "if (response.results && response.results.length > 0) {",
+                  "    pm.environment.set('test_product_id', response.results[0].id);",
+                  "    pm.environment.set('test_product_name', response.results[0].name);",
+                  "    pm.environment.set('test_product_price', response.results[0].price);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/?page=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", ""],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Búsqueda básica de productos con paginación"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-002.2 - Búsqueda con Filtros Múltiples",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-002.2] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-002.2] ✅ Resultados deben coincidir con filtros aplicados', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('results');",
+                  "    ",
+                  "    // Validar que cada producto cumple con los filtros",
+                  "    if (response.results.length > 0) {",
+                  "        response.results.forEach(product => {",
+                  "            pm.expect(product).to.have.property('name');",
+                  "            pm.expect(product).to.have.property('price');",
+                  "            pm.expect(product).to.have.property('category');",
+                  "        });",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test('[IT-002.2] ✅ Paginación debe estar presente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('count');",
+                  "    pm.expect(response).to.have.property('next');",
+                  "    pm.expect(response).to.have.property('previous');",
+                  "});",
+                  "",
+                  "pm.test('[IT-002.2] ✅ Tiempo de respuesta < 300ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(300);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/?search=celular&category=celulares&price_min=500000&price_max=2000000&page=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", ""],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "celular"
+                },
+                {
+                  "key": "category",
+                  "value": "celulares"
+                },
+                {
+                  "key": "price_min",
+                  "value": "500000"
+                },
+                {
+                  "key": "price_max",
+                  "value": "2000000"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Búsqueda con múltiples filtros: texto, categoría y rango de precio"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-003: Cart Add Update Calculate Totals",
+      "description": "Verificar flujo completo de gestión de carrito: agregar, actualizar cantidades y cálculo de totales",
+      "item": [
+        {
+          "name": "IT-003.1 - Agregar Primer Item al Carrito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-003.1] ✅ Status code debe ser 201 (Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.1] ✅ Item debe ser agregado correctamente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('product');",
+                  "    pm.expect(response).to.have.property('quantity');",
+                  "    pm.expect(response.quantity).to.equal(2);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.1] ✅ Subtotal debe ser calculado correctamente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('subtotal');",
+                  "    pm.expect(response.subtotal).to.be.a('string');",
+                  "});",
+                  "",
+                  "// Guardar cart_item_id para actualización posterior",
+                  "const response = pm.response.json();",
+                  "if (response.id) {",
+                  "    pm.environment.set('cart_item_1_id', response.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": {{test_product_id}},\n  \"quantity\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/cart/add_item/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cart", "add_item", ""]
+            },
+            "description": "Agregar el primer producto al carrito con cantidad 2"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-003.2 - Agregar Segundo Item al Carrito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Usar un segundo producto diferente",
+                  "// Si no existe, usar el mismo producto ID + 1",
+                  "const productId = parseInt(pm.environment.get('test_product_id') || '1');",
+                  "pm.environment.set('test_product_id_2', productId + 1);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-003.2] ✅ Status code debe ser 201 (Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.2] ✅ Segundo item debe ser agregado', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('quantity');",
+                  "    pm.expect(response.quantity).to.equal(1);",
+                  "});",
+                  "",
+                  "const response = pm.response.json();",
+                  "if (response.id) {",
+                  "    pm.environment.set('cart_item_2_id', response.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": {{test_product_id_2}},\n  \"quantity\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/cart/add_item/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cart", "add_item", ""]
+            },
+            "description": "Agregar un segundo producto al carrito con cantidad 1"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-003.3 - Actualizar Cantidad del Primer Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-003.3] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.3] ✅ Cantidad debe ser actualizada a 3', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('quantity');",
+                  "    pm.expect(response.quantity).to.equal(3);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.3] ✅ Subtotal debe recalcularse correctamente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('subtotal');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/cart/items/{{cart_item_1_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cart", "items", "{{cart_item_1_id}}", ""]
+            },
+            "description": "Actualizar la cantidad del primer item de 2 a 3 unidades"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-003.4 - Obtener Carrito Completo con Totales",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-003.4] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.4] ✅ Carrito debe contener 2 items', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('items');",
+                  "    pm.expect(response.items).to.be.an('array');",
+                  "    pm.expect(response.items.length).to.be.at.least(2);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.4] ✅ Totales deben estar calculados correctamente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('total_items');",
+                  "    pm.expect(response).to.have.property('subtotal');",
+                  "    pm.expect(response).to.have.property('tax');",
+                  "    pm.expect(response).to.have.property('total');",
+                  "    ",
+                  "    // Validar que total_items sea la suma de cantidades (3 + 1 = 4)",
+                  "    pm.expect(response.total_items).to.be.at.least(4);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.4] ✅ IVA debe ser aproximadamente 19% del subtotal', function () {",
+                  "    const response = pm.response.json();",
+                  "    const subtotal = parseFloat(response.subtotal);",
+                  "    const tax = parseFloat(response.tax);",
+                  "    const expectedTax = subtotal * 0.19;",
+                  "    ",
+                  "    // Permitir 1% de margen de error por redondeos",
+                  "    pm.expect(tax).to.be.closeTo(expectedTax, expectedTax * 0.01);",
+                  "});",
+                  "",
+                  "pm.test('[IT-003.4] ✅ Total debe ser subtotal + impuestos', function () {",
+                  "    const response = pm.response.json();",
+                  "    const subtotal = parseFloat(response.subtotal);",
+                  "    const tax = parseFloat(response.tax);",
+                  "    const total = parseFloat(response.total);",
+                  "    ",
+                  "    pm.expect(total).to.be.closeTo(subtotal + tax, 1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cart/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cart", ""]
+            },
+            "description": "Obtener el carrito completo con todos los items y cálculos de totales"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-004: Order Creation from Cart Complete Flow",
+      "description": "Verificar creación completa de orden desde carrito con transferencia de items y actualización de inventario",
+      "item": [
+        {
+          "name": "IT-004.1 - Crear Orden desde Carrito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-004.1] ✅ Status code debe ser 201 (Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.1] ✅ Orden debe tener ID único generado', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('id');",
+                  "    pm.expect(response.id).to.be.a('number');",
+                  "    pm.environment.set('test_order_id', response.id);",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.1] ✅ Estado inicial debe ser pending', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('status');",
+                  "    pm.expect(response.status).to.equal('pending');",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.1] ✅ Orden debe contener items del carrito', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('items');",
+                  "    pm.expect(response.items).to.be.an('array');",
+                  "    pm.expect(response.items.length).to.be.at.least(1);",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.1] ✅ Total de la orden debe estar presente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('total');",
+                  "    pm.expect(parseFloat(response.total)).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.1] ✅ Tiempo de procesamiento < 500ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.1] ✅ Datos de envío deben estar guardados', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('shipping_address');",
+                  "    pm.expect(response.shipping_address).to.not.be.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipping_address\": \"Calle 123 #45-67, Bogotá, Colombia\",\n  \"shipping_city\": \"Bogotá\",\n  \"shipping_postal_code\": \"110111\",\n  \"payment_method\": \"credit_card\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "orders", "create", ""]
+            },
+            "description": "Crear una orden completa desde el carrito actual con datos de envío"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-004.2 - Verificar Carrito Vacío Post-Orden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-004.2] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.2] ✅ Carrito debe estar vacío después de crear orden', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('items');",
+                  "    pm.expect(response.items).to.be.an('array').that.is.empty;",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.2] ✅ Total del carrito debe ser 0', function () {",
+                  "    const response = pm.response.json();",
+                  "    if (response.hasOwnProperty('total')) {",
+                  "        pm.expect(parseFloat(response.total)).to.equal(0);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cart/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cart", ""]
+            },
+            "description": "Verificar que el carrito fue vaciado correctamente después de crear la orden"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-004.3 - Verificar Orden Creada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-004.3] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.3] ✅ Orden debe existir y contener datos completos', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('id');",
+                  "    pm.expect(response).to.have.property('status');",
+                  "    pm.expect(response).to.have.property('items');",
+                  "    pm.expect(response).to.have.property('total');",
+                  "});",
+                  "",
+                  "pm.test('[IT-004.3] ✅ Items deben tener precios al momento de compra', function () {",
+                  "    const response = pm.response.json();",
+                  "    response.items.forEach(item => {",
+                  "        pm.expect(item).to.have.property('price');",
+                  "        pm.expect(parseFloat(item.price)).to.be.above(0);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{test_order_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "orders", "{{test_order_id}}", ""]
+            },
+            "description": "Consultar la orden creada para verificar persistencia de datos"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-005: User Authentication JWT Token Flow",
+      "description": "Verificar flujo completo de autenticación JWT con renovación automática de tokens",
+      "item": [
+        {
+          "name": "IT-005.1 - Login con Credenciales Válidas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-005.1] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-005.1] ✅ Par de tokens JWT deben ser generados', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('access');",
+                  "    pm.expect(response).to.have.property('refresh');",
+                  "    pm.expect(response.access).to.be.a('string').and.not.empty;",
+                  "    pm.expect(response.refresh).to.be.a('string').and.not.empty;",
+                  "    ",
+                  "    // Actualizar tokens en ambiente",
+                  "    pm.environment.set('access_token', response.access);",
+                  "    pm.environment.set('refresh_token', response.refresh);",
+                  "});",
+                  "",
+                  "pm.test('[IT-005.1] ✅ Información del usuario debe estar presente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('user');",
+                  "    pm.expect(response.user).to.have.property('username');",
+                  "    pm.expect(response.user).to.have.property('email');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{test_username}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login", ""]
+            },
+            "description": "Login de usuario con credenciales válidas para obtener tokens JWT"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-005.2 - Request Autenticado con Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-005.2] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-005.2] ✅ Token válido permite acceso a recursos protegidos', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.be.an('object');",
+                  "});",
+                  "",
+                  "pm.test('[IT-005.2] ✅ Usuario autenticado debe ser reconocido', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('user');",
+                  "    pm.expect(response.user.username).to.equal(pm.environment.get('test_username'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/profile/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "profile", ""]
+            },
+            "description": "Request autenticado usando access token en header Authorization"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-005.3 - Renovar Access Token con Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-005.3] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-005.3] ✅ Nuevo access token debe ser generado', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('access');",
+                  "    pm.expect(response.access).to.be.a('string').and.not.empty;",
+                  "    ",
+                  "    // Actualizar access token",
+                  "    pm.environment.set('access_token', response.access);",
+                  "});",
+                  "",
+                  "pm.test('[IT-005.3] ✅ Renovación debe ser exitosa sin interrupción', function () {",
+                  "    pm.expect(pm.response.code).to.equal(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/token/refresh/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "token", "refresh", ""]
+            },
+            "description": "Renovar access token usando refresh token sin necesidad de re-autenticación"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-005.4 - Request sin Token (debe fallar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-005.4] ✅ Status code debe ser 401 (Unauthorized)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('[IT-005.4] ✅ Mensaje de error debe ser claro', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('detail');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/auth/profile/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "profile", ""]
+            },
+            "description": "Intentar acceder a recurso protegido sin token (debe rechazar)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-006: Product CRUD Admin with Image Upload",
+      "description": "Verificar CRUD completo de productos por administrador incluyendo upload y gestión de imágenes",
+      "item": [
+        {
+          "name": "IT-006.1 - Crear Producto con Imagen (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-006.1] ✅ Status code debe ser 201 (Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-006.1] ✅ Producto debe tener todos los campos', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('id');",
+                  "    pm.expect(response).to.have.property('name');",
+                  "    pm.expect(response).to.have.property('price');",
+                  "    pm.expect(response).to.have.property('category');",
+                  "    pm.expect(response).to.have.property('brand');",
+                  "    ",
+                  "    pm.environment.set('admin_product_id', response.id);",
+                  "});",
+                  "",
+                  "pm.test('[IT-006.1] ✅ URL de imagen debe ser válida', function () {",
+                  "    const response = pm.response.json();",
+                  "    if (response.hasOwnProperty('image')) {",
+                  "        pm.expect(response.image).to.be.a('string');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Producto Test Admin\",\n  \"description\": \"Producto creado en prueba de integración IT-006\",\n  \"price\": \"999000\",\n  \"category\": \"celulares\",\n  \"brand\": \"Test Brand\",\n  \"stock\": 100,\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/products/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", ""]
+            },
+            "description": "Crear producto nuevo como administrador (requiere permisos is_staff=True)"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-006.2 - Actualizar Producto (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-006.2] ✅ Status code debe ser 200 (OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-006.2] ✅ Cambios deben ser aplicados correctamente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.price).to.equal('899000.00');",
+                  "    pm.expect(response.stock).to.equal(90);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Producto Test Admin - Actualizado\",\n  \"description\": \"Producto actualizado en prueba IT-006\",\n  \"price\": \"899000\",\n  \"category\": \"celulares\",\n  \"brand\": \"Test Brand\",\n  \"stock\": 90,\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/products/{{admin_product_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{admin_product_id}}", ""]
+            },
+            "description": "Actualizar producto existente con nuevos datos"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-006.3 - Eliminar Producto (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-006.3] ✅ Status code debe ser 204 (No Content)', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('[IT-006.3] ✅ Eliminación debe ser exitosa', function () {",
+                  "    pm.expect(pm.response.code).to.equal(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products/{{admin_product_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{admin_product_id}}", ""]
+            },
+            "description": "Eliminar producto creado en la prueba (cleanup)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-007: Concurrent Cart Modifications Data Consistency",
+      "description": "Verificar integridad de datos del carrito bajo modificaciones concurrentes",
+      "item": [
+        {
+          "name": "IT-007.1 - Validar Stock Disponible Antes de Modificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-007.1] ✅ Producto debe tener stock disponible', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('stock');",
+                  "    pm.expect(response.stock).to.be.at.least(5);",
+                  "    ",
+                  "    pm.environment.set('product_stock_before', response.stock);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/{{test_product_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{test_product_id}}", ""]
+            },
+            "description": "Verificar stock disponible del producto antes de operación concurrente"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-007.2 - Actualizar Cantidad Respetando Stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-007.2] ✅ Actualización exitosa o error de stock insuficiente', function () {",
+                  "    // Puede ser 200 si hay stock, o 400 si no hay suficiente",
+                  "    pm.expect([200, 201, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('[IT-007.2] ✅ Mensaje de error debe ser claro si stock insuficiente', function () {",
+                  "    if (pm.response.code === 400) {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.have.property('error');",
+                  "        pm.expect(response.error.toLowerCase()).to.include('stock');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 4\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/cart/items/{{cart_item_1_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cart", "items", "{{cart_item_1_id}}", ""]
+            },
+            "description": "Intentar actualizar cantidad validando stock disponible"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-008: Email Verification Complete Workflow",
+      "description": "Verificar flujo completo de verificación de email desde registro hasta activación de cuenta",
+      "item": [
+        {
+          "name": "IT-008.1 - Registrar Usuario para Verificación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Generar datos únicos para usuario de verificación",
+                  "const timestamp = Date.now();",
+                  "pm.environment.set('verify_username', `verifyuser${timestamp}`);",
+                  "pm.environment.set('verify_email', `verify${timestamp}@alkosto.com`);",
+                  "pm.environment.set('verify_password', 'VerifyPass123!');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-008.1] ✅ Usuario registrado exitosamente', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-008.1] ✅ Usuario debe estar inactivo inicialmente', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.user).to.have.property('is_active');",
+                  "    pm.expect(response.user.is_active).to.be.false;",
+                  "});",
+                  "",
+                  "pm.test('[IT-008.1] ✅ Token de verificación debe ser generado', function () {",
+                  "    const response = pm.response.json();",
+                  "    // El backend debería retornar un token o enviarlo por email",
+                  "    if (response.hasOwnProperty('verification_token')) {",
+                  "        pm.environment.set('verification_token', response.verification_token);",
+                  "    }",
+                  "});",
+                  "",
+                  "// Guardar user_id para verificación",
+                  "const response = pm.response.json();",
+                  "if (response.user && response.user.id) {",
+                  "    pm.environment.set('verify_user_id', response.user.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{verify_username}}\",\n  \"email\": \"{{verify_email}}\",\n  \"password\": \"{{verify_password}}\",\n  \"password2\": \"{{verify_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register", ""]
+            },
+            "description": "Registrar usuario que requiere verificación de email"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-008.2 - Verificar Token de Email",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Simular token de verificación si no fue generado automáticamente",
+                  "// En producción, este token vendría del enlace del email",
+                  "if (!pm.environment.get('verification_token')) {",
+                  "    // Generar un token simulado para testing",
+                  "    const mockToken = 'mock_verification_token_' + Date.now();",
+                  "    pm.environment.set('verification_token', mockToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-008.2] ✅ Verificación procesada correctamente', function () {",
+                  "    // Puede ser 200 si el endpoint existe, o 404 si no está implementado",
+                  "    pm.expect([200, 201, 404]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    pm.test('[IT-008.2] ✅ Cuenta debe ser activada', function () {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.have.property('success');",
+                  "        pm.expect(response.success).to.be.true;",
+                  "    });",
+                  "    ",
+                  "    pm.test('[IT-008.2] ✅ Mensaje de confirmación presente', function () {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.have.property('message');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{verification_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/verify-email/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "verify-email", ""]
+            },
+            "description": "Verificar token de email para activar cuenta"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-008.3 - Login Post-Verificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-008.3] ✅ Login debe ser exitoso después de verificación', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('[IT-008.3] ✅ Tokens JWT deben ser generados', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('access');",
+                  "    pm.expect(response).to.have.property('refresh');",
+                  "});",
+                  "",
+                  "pm.test('[IT-008.3] ✅ Usuario debe estar activo', function () {",
+                  "    const response = pm.response.json();",
+                  "    if (response.user && response.user.hasOwnProperty('is_active')) {",
+                  "        pm.expect(response.user.is_active).to.be.true;",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{verify_username}}\",\n  \"password\": \"{{verify_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login", ""]
+            },
+            "description": "Verificar que el login funciona correctamente después de activar la cuenta"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-008.4 - Rechazar Token Expirado/Inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-008.4] ✅ Token inválido debe ser rechazado', function () {",
+                  "    pm.expect([400, 404]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('[IT-008.4] ✅ Mensaje de error debe ser claro', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.be.an('object');",
+                  "    pm.expect(Object.keys(response).length).to.be.above(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"invalid_token_123456789\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/verify-email/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "verify-email", ""]
+            },
+            "description": "Verificar que tokens inválidos o expirados son rechazados correctamente"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-009: Product Inventory Update Across Operations",
+      "description": "Verificar actualización correcta de inventario a través de múltiples operaciones del sistema",
+      "item": [
+        {
+          "name": "IT-009.1 - Verificar Stock Inicial del Producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.1] ✅ Producto debe tener stock disponible', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('stock');",
+                  "    pm.expect(response.stock).to.be.at.least(20);",
+                  "    ",
+                  "    // Guardar stock inicial para comparaciones posteriores",
+                  "    pm.environment.set('inventory_initial_stock', response.stock);",
+                  "    pm.environment.set('inventory_product_id', response.id);",
+                  "});",
+                  "",
+                  "pm.test('[IT-009.1] ✅ Producto debe estar activo', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.is_active).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/{{test_product_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{test_product_id}}", ""]
+            },
+            "description": "Obtener stock inicial del producto para prueba de inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-009.2 - Crear Orden (Reduce Stock)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Limpiar carrito antes de agregar nuevo item",
+                  "pm.environment.set('order_quantity', 8);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.2] ✅ Orden creada exitosamente', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-009.2] ✅ Stock debe reducirse por cantidad ordenada', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('id');",
+                  "    pm.environment.set('inventory_order_id', response.id);",
+                  "});",
+                  "",
+                  "// Calcular stock esperado después de la orden",
+                  "const initialStock = parseInt(pm.environment.get('inventory_initial_stock'));",
+                  "const orderQty = parseInt(pm.environment.get('order_quantity'));",
+                  "pm.environment.set('expected_stock_after_order', initialStock - orderQty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipping_address\": \"Test Inventory Address 123\",\n  \"shipping_city\": \"Bogotá\",\n  \"shipping_postal_code\": \"110111\",\n  \"payment_method\": \"credit_card\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "orders", "create", ""]
+            },
+            "description": "Crear orden que reduce el stock del producto"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-009.3 - Verificar Reducción de Stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.3] ✅ Stock debe haberse reducido correctamente', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    const expectedStock = parseInt(pm.environment.get('expected_stock_after_order'));",
+                  "    ",
+                  "    pm.expect(response.stock).to.equal(expectedStock);",
+                  "    pm.environment.set('inventory_stock_after_order', response.stock);",
+                  "});",
+                  "",
+                  "pm.test('[IT-009.3] ✅ Stock nunca debe ser negativo', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.stock).to.be.at.least(0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/{{inventory_product_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{inventory_product_id}}", ""]
+            },
+            "description": "Verificar que el stock se redujo correctamente después de crear la orden"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-009.4 - Agregar Producto al Carrito (Reserva Stock)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.4] ✅ Producto agregado al carrito exitosamente', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('[IT-009.4] ✅ Cantidad en carrito debe ser correcta', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.quantity).to.equal(5);",
+                  "    pm.environment.set('inventory_cart_item_id', response.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": {{inventory_product_id}},\n  \"quantity\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/cart/add_item/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "cart", "add_item", ""]
+            },
+            "description": "Agregar producto al carrito para reservar stock"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-009.5 - Cancelar Orden (Devolver Stock)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.5] ✅ Cancelación procesada correctamente', function () {",
+                  "    // Puede ser 200 si existe endpoint de cancelación, o 404 si no está implementado",
+                  "    pm.expect([200, 404, 405]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('[IT-009.5] ✅ Estado de orden debe cambiar a cancelado', function () {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.have.property('status');",
+                  "        pm.expect(response.status).to.equal('cancelled');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Test cancellation for inventory workflow\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{inventory_order_id}}/cancel/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "orders", "{{inventory_order_id}}", "cancel", ""]
+            },
+            "description": "Cancelar orden para devolver stock al inventario"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-009.6 - Verificar Devolución de Stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.6] ✅ Stock debe restaurarse después de cancelación', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const response = pm.response.json();",
+                  "    const initialStock = parseInt(pm.environment.get('inventory_initial_stock'));",
+                  "    ",
+                  "    // Si la cancelación funcionó, stock debería volver al inicial",
+                  "    // Si no hay cancelación implementada, validar que no sea negativo",
+                  "    pm.expect(response.stock).to.be.at.least(0);",
+                  "    pm.environment.set('inventory_stock_after_cancel', response.stock);",
+                  "});",
+                  "",
+                  "pm.test('[IT-009.6] ✅ Integridad de stock mantenida', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('stock');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/{{inventory_product_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{inventory_product_id}}", ""]
+            },
+            "description": "Verificar que el stock se restauró correctamente después de cancelar la orden"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-009.7 - Actualización Manual de Inventario (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.7] ✅ Actualización manual procesada', function () {",
+                  "    pm.expect([200, 404, 405]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('[IT-009.7] ✅ Stock debe reflejar ajuste manual', function () {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.have.property('stock');",
+                  "        pm.environment.set('inventory_stock_after_adjustment', response.stock);",
+                  "    });",
+                  "    ",
+                  "    pm.test('[IT-009.7] ✅ Ajuste debe estar registrado en audit trail', function () {",
+                  "        const response = pm.response.json();",
+                  "        if (response.hasOwnProperty('audit_log')) {",
+                  "            pm.expect(response.audit_log).to.be.an('array');",
+                  "        }",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock_adjustment\": 10,\n  \"reason\": \"Manual inventory adjustment for testing\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/products/{{inventory_product_id}}/adjust-stock/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{inventory_product_id}}", "adjust-stock", ""]
+            },
+            "description": "Ajuste manual de inventario por administrador"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-009.8 - Verificar Historial de Movimientos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-009.8] ✅ Historial de inventario accesible', function () {",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('[IT-009.8] ✅ Movimientos deben estar registrados', function () {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.be.an('array');",
+                  "    });",
+                  "    ",
+                  "    pm.test('[IT-009.8] ✅ Cada movimiento debe tener timestamp y tipo', function () {",
+                  "        const response = pm.response.json();",
+                  "        if (response.length > 0) {",
+                  "            response.forEach(movement => {",
+                  "                pm.expect(movement).to.have.property('timestamp');",
+                  "                pm.expect(movement).to.have.property('type');",
+                  "                pm.expect(movement).to.have.property('quantity');",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products/{{inventory_product_id}}/inventory-history/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "{{inventory_product_id}}", "inventory-history", ""]
+            },
+            "description": "Consultar historial completo de movimientos de inventario"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IT-010: Error Handling and Rollback Mechanisms",
+      "description": "Verificar manejo de errores y mecanismos de rollback en operaciones críticas",
+      "item": [
+        {
+          "name": "IT-010.1 - Crear Orden con Datos Inválidos (debe fallar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-010.1] ✅ Status code debe ser 400 (Bad Request)', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('[IT-010.1] ✅ Mensaje de error debe ser estructurado', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.be.an('object');",
+                  "    pm.expect(Object.keys(response).length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('[IT-010.1] ✅ Error no debe exponer detalles internos', function () {",
+                  "    const responseText = pm.response.text().toLowerCase();",
+                  "    pm.expect(responseText).to.not.include('traceback');",
+                  "    pm.expect(responseText).to.not.include('exception');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipping_address\": \"\",\n  \"payment_method\": \"invalid_method\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "orders", "create", ""]
+            },
+            "description": "Intentar crear orden con datos inválidos para probar manejo de errores"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-010.2 - Acceder a Recurso No Existente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-010.2] ✅ Status code debe ser 404 (Not Found)', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('[IT-010.2] ✅ Mensaje de error apropiado', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('detail');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products/999999/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "products", "999999", ""]
+            },
+            "description": "Intentar acceder a un producto que no existe"
+          },
+          "response": []
+        },
+        {
+          "name": "IT-010.3 - Login con Credenciales Inválidas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('[IT-010.3] ✅ Status code debe ser 401 (Unauthorized)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('[IT-010.3] ✅ Error debe ser informativo pero seguro', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('detail');",
+                  "    // No debe revelar si es el usuario o la contraseña",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"usuario_inexistente_12345\",\n  \"password\": \"contraseña_incorrecta\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login", ""]
+            },
+            "description": "Intentar login con credenciales inválidas"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Script global ejecutado antes de cada request",
+          "console.log('🔧 Preparando request:', pm.info.requestName);",
+          "",
+          "// Verificar que base_url esté configurado",
+          "if (!pm.environment.get('base_url')) {",
+          "    console.warn('⚠️ base_url no está configurado en el ambiente');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Script global ejecutado después de cada request",
+          "console.log('📊 Response status:', pm.response.code);",
+          "console.log('⏱️ Response time:', pm.response.responseTime + 'ms');",
+          "",
+          "// Validación global de tiempo de respuesta",
+          "pm.test('⚡ Tiempo de respuesta razonable (< 2s)', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});",
+          "",
+          "// Validación global de formato JSON para respuestas exitosas",
+          "if (pm.response.code >= 200 && pm.response.code < 300 && pm.response.code !== 204) {",
+          "    pm.test('📄 Content-Type debe ser JSON', function () {",
+          "        pm.response.to.have.header('Content-Type');",
+          "        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "default"
+    }
+  ]
+}

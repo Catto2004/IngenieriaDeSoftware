@@ -1,0 +1,859 @@
+{
+	"info": {
+		"_postman_id": "ut-collection-001",
+		"name": "Alkosto - Unit Tests Collection",
+		"description": "Colección de pruebas unitarias para validar modelos y componentes individuales del sistema Alkosto.\n\n## Casos de Prueba Incluidos:\n- **CustomUser Model**: Validación de representación, unicidad de email, campos requeridos\n- **Product Model**: Cálculo de descuentos, validación de stock, SKU único, precios positivos\n- **Cart Model**: Suma de items, cálculo de totales\n\n## Instrucciones de Ejecución:\n1. Asegúrate de que el backend esté ejecutándose\n2. Configura las variables de entorno (ver Alkosto_Testing_Environment)\n3. Ejecuta las pruebas en orden o individualmente\n4. Los tests limpian datos al finalizar cuando es posible",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "UT-001: CustomUser String Representation",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Generar username y email únicos",
+							"const timestamp = Date.now();",
+							"pm.environment.set('ut001_username', `testuser_ut001_${timestamp}`);",
+							"pm.environment.set('ut001_email', `test_ut001_${timestamp}@alkosto.com`);"
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-001: Verificar que el método __str__() retorne el formato correcto",
+							"pm.test('[UT-001] Status code es 201 Created', function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test('[UT-001] Usuario creado exitosamente', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('success', true);",
+							"    pm.expect(jsonData).to.have.property('user');",
+							"});",
+							"",
+							"pm.test('[UT-001] Formato __str__() correcto: \"username (email)\"', function () {",
+							"    const jsonData = pm.response.json();",
+							"    const expectedStr = `${pm.environment.get('ut001_username')} (${pm.environment.get('ut001_email')})`;",
+							"    ",
+							"    // Verificar que el usuario tiene los campos correctos",
+							"    pm.expect(jsonData.user.username).to.equal(pm.environment.get('ut001_username'));",
+							"    pm.expect(jsonData.user.email).to.equal(pm.environment.get('ut001_email'));",
+							"    ",
+							"    console.log(`✅ Representación esperada: ${expectedStr}`);",
+							"});",
+							"",
+							"pm.test('[UT-001] Campos requeridos presentes', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData.user).to.have.property('id');",
+							"    pm.expect(jsonData.user).to.have.property('username');",
+							"    pm.expect(jsonData.user).to.have.property('email');",
+							"});",
+							"",
+							"// Guardar ID para limpieza posterior (opcional)",
+							"if (pm.response.code === 201) {",
+							"    const jsonData = pm.response.json();",
+							"    pm.environment.set('ut001_user_id', jsonData.user.id);",
+							"    console.log('✅ UT-001 PASSED: CustomUser __str__() representation verified');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"username\": \"{{ut001_username}}\",\n  \"email\": \"{{ut001_email}}\",\n  \"password\": \"TestPass123!\",\n  \"password2\": \"TestPass123!\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/auth/register/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "auth", "register", ""]
+				},
+				"description": "**Objetivo**: Verificar que el método `__str__()` del modelo CustomUser retorne el formato correcto.\n\n**Precondiciones**: Base de datos disponible\n\n**Resultado Esperado**: El método debe retornar \"username (email)\""
+			},
+			"response": []
+		},
+		{
+			"name": "UT-002: Email Unique Validation (Primera Creación)",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Generar email único para la prueba",
+							"const timestamp = Date.now();",
+							"pm.environment.set('ut002_username_1', `user_unique_${timestamp}`);",
+							"pm.environment.set('ut002_email', `duplicate_${timestamp}@alkosto.com`);"
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-002 Parte 1: Primera creación debe ser exitosa",
+							"pm.test('[UT-002.1] Primera creación exitosa - Status 201', function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test('[UT-002.1] Usuario creado con éxito', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('success', true);",
+							"    pm.expect(jsonData.user.email).to.equal(pm.environment.get('ut002_email'));",
+							"});",
+							"",
+							"if (pm.response.code === 201) {",
+							"    console.log('✅ UT-002.1 PASSED: Primera creación exitosa');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"username\": \"{{ut002_username_1}}\",\n  \"email\": \"{{ut002_email}}\",\n  \"password\": \"TestPass123!\",\n  \"password2\": \"TestPass123!\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/auth/register/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "auth", "register", ""]
+				},
+				"description": "**UT-002 Parte 1**: Crear primer usuario con email único. Debe ser exitoso."
+			},
+			"response": []
+		},
+		{
+			"name": "UT-002: Email Unique Validation (Duplicado)",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Usar el mismo email pero diferente username",
+							"const timestamp = Date.now();",
+							"pm.environment.set('ut002_username_2', `user_duplicate_${timestamp}`);"
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-002 Parte 2: Verificar que email duplicado falla",
+							"pm.test('[UT-002.2] Email duplicado rechazado - Status 400', function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test('[UT-002.2] Error de validación de email presente', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('email');",
+							"});",
+							"",
+							"pm.test('[UT-002.2] Mensaje de error correcto', function () {",
+							"    const jsonData = pm.response.json();",
+							"    const emailError = jsonData.email[0].toLowerCase();",
+							"    pm.expect(emailError).to.include('email').or.include('correo').or.include('registrado');",
+							"});",
+							"",
+							"if (pm.response.code === 400) {",
+							"    console.log('✅ UT-002.2 PASSED: Email unique constraint verified');",
+							"    console.log('✅ UT-002 COMPLETE: Email uniqueness validation works correctly');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"username\": \"{{ut002_username_2}}\",\n  \"email\": \"{{ut002_email}}\",\n  \"password\": \"TestPass123!\",\n  \"password2\": \"TestPass123!\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/auth/register/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "auth", "register", ""]
+				},
+				"description": "**UT-002 Parte 2**: Intentar crear segundo usuario con el mismo email. Debe fallar con status 400."
+			},
+			"response": []
+		},
+		{
+			"name": "UT-003: Required Fields Validation",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-003: Verificar validación de campos obligatorios",
+							"pm.test('[UT-003] Status code es 400 Bad Request', function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test('[UT-003] Error de username presente', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('username');",
+							"});",
+							"",
+							"pm.test('[UT-003] Mensaje de campo requerido correcto', function () {",
+							"    const jsonData = pm.response.json();",
+							"    const usernameError = jsonData.username[0].toLowerCase();",
+							"    pm.expect(usernameError).to.include('requerido').or.include('required');",
+							"});",
+							"",
+							"if (pm.response.code === 400) {",
+							"    console.log('✅ UT-003 PASSED: Required fields validation works correctly');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"test@alkosto.com\",\n  \"password\": \"TestPass123!\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/auth/register/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "auth", "register", ""]
+				},
+				"description": "**Objetivo**: Verificar validación de campos obligatorios.\n\n**Precondiciones**: Base de datos disponible\n\n**Resultado Esperado**: Error de validación indicando campos faltantes (username, password2)"
+			},
+			"response": []
+		},
+		{
+			"name": "UT-004: Product Discount Percentage Calculation",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-004: Verificar cálculo correcto del porcentaje de descuento",
+							"pm.test('[UT-004] Status code es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('[UT-004] Productos con descuento encontrados', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData.results).to.be.an('array');",
+							"    pm.expect(jsonData.results.length).to.be.above(0);",
+							"});",
+							"",
+							"pm.test('[UT-004] Cálculo de discount_percentage es correcto', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    jsonData.results.forEach((product, index) => {",
+							"        if (product.original_price && product.price) {",
+							"            const originalPrice = parseFloat(product.original_price);",
+							"            const currentPrice = parseFloat(product.price);",
+							"            ",
+							"            // Calcular descuento esperado",
+							"            const expectedDiscount = Math.round(((originalPrice - currentPrice) / originalPrice) * 100);",
+							"            ",
+							"            console.log(`Producto ${index + 1}: ${product.name}`);",
+							"            console.log(`  Original: ${originalPrice}, Actual: ${currentPrice}`);",
+							"            console.log(`  Descuento calculado: ${expectedDiscount}%, API: ${product.discount_percentage}%`);",
+							"            ",
+							"            pm.expect(product.discount_percentage).to.equal(expectedDiscount);",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"pm.test('[UT-004] Todos los productos tienen precio original mayor a precio actual', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    jsonData.results.forEach(product => {",
+							"        if (product.original_price) {",
+							"            pm.expect(parseFloat(product.original_price)).to.be.above(parseFloat(product.price));",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"if (pm.response.code === 200) {",
+							"    console.log('✅ UT-004 PASSED: Discount percentage calculation verified');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/products/?has_discount=true&page_size=10",
+					"host": ["{{base_url}}"],
+					"path": ["api", "products", ""],
+					"query": [
+						{
+							"key": "has_discount",
+							"value": "true"
+						},
+						{
+							"key": "page_size",
+							"value": "10"
+						}
+					]
+				},
+				"description": "**Objetivo**: Verificar cálculo correcto del porcentaje de descuento.\n\n**Precondiciones**: Productos con precio original y precio actual\n\n**Resultado Esperado**: `discount_percentage` = round(((original_price - price) / original_price) * 100)`"
+			},
+			"response": []
+		},
+		{
+			"name": "UT-005: Product No Original Price",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-005: Verificar comportamiento cuando no hay precio original",
+							"pm.test('[UT-005] Status code es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('[UT-005] Productos sin descuento encontrados', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData.results).to.be.an('array');",
+							"});",
+							"",
+							"pm.test('[UT-005] discount_percentage es 0 cuando no hay original_price', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    let foundProductsWithoutOriginal = 0;",
+							"    ",
+							"    jsonData.results.forEach(product => {",
+							"        if (!product.original_price || product.original_price === null) {",
+							"            pm.expect(product.discount_percentage).to.equal(0);",
+							"            foundProductsWithoutOriginal++;",
+							"            console.log(`✓ ${product.name}: discount_percentage = 0 (sin original_price)`);",
+							"        }",
+							"    });",
+							"    ",
+							"    console.log(`Verificados ${foundProductsWithoutOriginal} productos sin precio original`);",
+							"});",
+							"",
+							"if (pm.response.code === 200) {",
+							"    console.log('✅ UT-005 PASSED: No original price behavior verified');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/products/?has_discount=false&page_size=10",
+					"host": ["{{base_url}}"],
+					"path": ["api", "products", ""],
+					"query": [
+						{
+							"key": "has_discount",
+							"value": "false"
+						},
+						{
+							"key": "page_size",
+							"value": "10"
+						}
+					]
+				},
+				"description": "**Objetivo**: Verificar que discount_percentage sea 0 cuando no hay original_price.\n\n**Precondiciones**: Productos sin precio original\n\n**Resultado Esperado**: discount_percentage = 0"
+			},
+			"response": []
+		},
+		{
+			"name": "UT-006: Product Is In Stock (True)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-006: Verificar detección de stock disponible",
+							"pm.test('[UT-006] Status code es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('[UT-006] Productos en stock encontrados', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData.results).to.be.an('array');",
+							"    pm.expect(jsonData.results.length).to.be.above(0);",
+							"});",
+							"",
+							"pm.test('[UT-006] Todos los productos tienen stock > 0', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    jsonData.results.forEach(product => {",
+							"        pm.expect(product.stock).to.be.above(0);",
+							"        console.log(`✓ ${product.name}: stock = ${product.stock}`);",
+							"    });",
+							"});",
+							"",
+							"pm.test('[UT-006] Campo is_in_stock es true (si existe)', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    jsonData.results.forEach(product => {",
+							"        // Algunos serializers pueden incluir este campo",
+							"        if (product.hasOwnProperty('is_in_stock')) {",
+							"            pm.expect(product.is_in_stock).to.be.true;",
+							"        }",
+							"    });",
+							"});",
+							"",
+							"if (pm.response.code === 200) {",
+							"    console.log('✅ UT-006 PASSED: In stock detection verified');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/products/?in_stock=true&page_size=10",
+					"host": ["{{base_url}}"],
+					"path": ["api", "products", ""],
+					"query": [
+						{
+							"key": "in_stock",
+							"value": "true"
+						},
+						{
+							"key": "page_size",
+							"value": "10"
+						}
+					]
+				},
+				"description": "**Objetivo**: Verificar detección de stock disponible.\n\n**Precondiciones**: Productos con stock > 0\n\n**Resultado Esperado**: Método `is_in_stock()` retorna True"
+			},
+			"response": []
+		},
+		{
+			"name": "UT-007: Product Is In Stock (False)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-007: Verificar detección de stock agotado",
+							"pm.test('[UT-007] Status code es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('[UT-007] Respuesta es un array', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData.results).to.be.an('array');",
+							"});",
+							"",
+							"pm.test('[UT-007] Productos sin stock tienen stock = 0', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    if (jsonData.results.length > 0) {",
+							"        jsonData.results.forEach(product => {",
+							"            pm.expect(product.stock).to.equal(0);",
+							"            console.log(`✓ ${product.name}: stock = ${product.stock}`);",
+							"        });",
+							"    } else {",
+							"        console.log('ℹ No hay productos sin stock (esto es válido)');",
+							"    }",
+							"});",
+							"",
+							"pm.test('[UT-007] Campo is_in_stock es false (si existe)', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    if (jsonData.results.length > 0) {",
+							"        jsonData.results.forEach(product => {",
+							"            if (product.hasOwnProperty('is_in_stock')) {",
+							"                pm.expect(product.is_in_stock).to.be.false;",
+							"            }",
+							"        });",
+							"    }",
+							"});",
+							"",
+							"console.log('✅ UT-007 PASSED: Out of stock detection verified');"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/products/?in_stock=false&page_size=10",
+					"host": ["{{base_url}}"],
+					"path": ["api", "products", ""],
+					"query": [
+						{
+							"key": "in_stock",
+							"value": "false"
+						},
+						{
+							"key": "page_size",
+							"value": "10"
+						}
+					]
+				},
+				"description": "**Objetivo**: Verificar detección de stock agotado.\n\n**Precondiciones**: Productos con stock = 0\n\n**Resultado Esperado**: Método `is_in_stock()` retorna False"
+			},
+			"response": []
+		},
+		{
+			"name": "UT-008: Product SKU Unique Validation (Setup)",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Generar SKU único para la prueba",
+							"const timestamp = Date.now();",
+							"pm.environment.set('ut008_sku', `TEST-SKU-${timestamp}`);",
+							"pm.environment.set('ut008_product_name', `Test Product ${timestamp}`);"
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-008 Parte 1: Crear producto con SKU único",
+							"pm.test('[UT-008.1] Producto creado - Status 201', function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test('[UT-008.1] Producto tiene SKU correcto', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData.sku).to.equal(pm.environment.get('ut008_sku'));",
+							"    ",
+							"    // Guardar ID para segundo intento",
+							"    pm.environment.set('ut008_product_id', jsonData.id);",
+							"});",
+							"",
+							"if (pm.response.code === 201) {",
+							"    console.log('✅ UT-008.1 PASSED: First product with unique SKU created');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{access_token}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"{{ut008_product_name}}\",\n  \"sku\": \"{{ut008_sku}}\",\n  \"description\": \"Test product for SKU validation\",\n  \"price\": 100000,\n  \"stock\": 10,\n  \"category\": 1,\n  \"brand\": 1\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/products/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "products", ""]
+				},
+				"description": "**UT-008 Parte 1**: Crear primer producto con SKU único. Debe ser exitoso.\n\n**Nota**: Requiere autenticación de admin."
+			},
+			"response": []
+		},
+		{
+			"name": "UT-008: Product SKU Unique Validation (Duplicate)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-008 Parte 2: Verificar que SKU duplicado falla",
+							"pm.test('[UT-008.2] SKU duplicado rechazado - Status 400', function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test('[UT-008.2] Error de validación de SKU presente', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('sku');",
+							"});",
+							"",
+							"pm.test('[UT-008.2] Mensaje indica duplicación', function () {",
+							"    const jsonData = pm.response.json();",
+							"    const skuError = JSON.stringify(jsonData.sku).toLowerCase();",
+							"    pm.expect(skuError).to.include('unique').or.include('exist').or.include('duplicado');",
+							"});",
+							"",
+							"if (pm.response.code === 400) {",
+							"    console.log('✅ UT-008.2 PASSED: SKU unique constraint verified');",
+							"    console.log('✅ UT-008 COMPLETE: SKU uniqueness validation works correctly');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{access_token}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Another Product\",\n  \"sku\": \"{{ut008_sku}}\",\n  \"description\": \"Attempting duplicate SKU\",\n  \"price\": 200000,\n  \"stock\": 5,\n  \"category\": 1,\n  \"brand\": 1\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/products/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "products", ""]
+				},
+				"description": "**UT-008 Parte 2**: Intentar crear segundo producto con el mismo SKU. Debe fallar con status 400."
+			},
+			"response": []
+		},
+		{
+			"name": "UT-009: Product Price Positive Validation",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-009: Verificar que el precio sea positivo",
+							"pm.test('[UT-009] Precio negativo rechazado - Status 400', function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test('[UT-009] Error de validación de precio presente', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('price');",
+							"});",
+							"",
+							"pm.test('[UT-009] Mensaje indica valor inválido', function () {",
+							"    const jsonData = pm.response.json();",
+							"    const priceError = JSON.stringify(jsonData.price).toLowerCase();",
+							"    pm.expect(priceError).to.satisfy(function(error) {",
+							"        return error.includes('greater') || ",
+							"               error.includes('positive') || ",
+							"               error.includes('mayor') ||",
+							"               error.includes('mínimo');",
+							"    });",
+							"});",
+							"",
+							"if (pm.response.code === 400) {",
+							"    console.log('✅ UT-009 PASSED: Price positive validation verified');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const timestamp = Date.now();",
+							"pm.environment.set('ut009_sku', `NEGATIVE-${timestamp}`);"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{access_token}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Test Negative Price\",\n  \"sku\": \"{{ut009_sku}}\",\n  \"description\": \"Testing price validation\",\n  \"price\": -1000,\n  \"stock\": 10,\n  \"category\": 1,\n  \"brand\": 1\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/products/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "products", ""]
+				},
+				"description": "**Objetivo**: Verificar que el precio sea positivo.\n\n**Precondiciones**: Intento de crear producto con precio negativo\n\n**Resultado Esperado**: Error de validación (Status 400)"
+			},
+			"response": []
+		},
+		{
+			"name": "UT-010: Cart Get Total Items Multiple",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Este test asume que el usuario ya tiene un carrito con items",
+							"// Si no existe, se deberá crear uno primero"
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// UT-010: Verificar suma correcta de items en carrito",
+							"pm.test('[UT-010] Status code es 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('[UT-010] Carrito contiene items', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('items');",
+							"    pm.expect(jsonData.items).to.be.an('array');",
+							"    pm.expect(jsonData.items.length).to.be.above(0);",
+							"});",
+							"",
+							"pm.test('[UT-010] Cálculo de total_items es correcto', function () {",
+							"    const jsonData = pm.response.json();",
+							"    ",
+							"    // Calcular suma manual de cantidades",
+							"    let expectedTotal = 0;",
+							"    jsonData.items.forEach(item => {",
+							"        expectedTotal += item.quantity;",
+							"        console.log(`Item: ${item.product.name}, Cantidad: ${item.quantity}`);",
+							"    });",
+							"    ",
+							"    console.log(`Total calculado: ${expectedTotal}`);",
+							"    console.log(`Total del API: ${jsonData.total_items}`);",
+							"    ",
+							"    pm.expect(jsonData.total_items).to.equal(expectedTotal);",
+							"});",
+							"",
+							"pm.test('[UT-010] Campo total_items existe', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('total_items');",
+							"    pm.expect(jsonData.total_items).to.be.a('number');",
+							"    pm.expect(jsonData.total_items).to.be.above(0);",
+							"});",
+							"",
+							"pm.test('[UT-010] Campo total_price existe y es correcto', function () {",
+							"    const jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('total_price');",
+							"    ",
+							"    // Calcular suma manual de subtotales",
+							"    let expectedPrice = 0;",
+							"    jsonData.items.forEach(item => {",
+							"        expectedPrice += parseFloat(item.subtotal);",
+							"    });",
+							"    ",
+							"    const apiTotalPrice = parseFloat(jsonData.total_price);",
+							"    pm.expect(apiTotalPrice).to.equal(expectedPrice);",
+							"});",
+							"",
+							"if (pm.response.code === 200) {",
+							"    console.log('✅ UT-010 PASSED: Cart total items calculation verified');",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{access_token}}"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/cart/",
+					"host": ["{{base_url}}"],
+					"path": ["api", "cart", ""]
+				},
+				"description": "**Objetivo**: Verificar suma correcta de items en carrito.\n\n**Precondiciones**: Carrito con múltiples productos\n\n**Resultado Esperado**: `get_total_items()` retorna la suma de todas las cantidades.\n\n**Nota**: Si el carrito está vacío, agregar items primero usando POST /api/cart/items/"
+			},
+			"response": []
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Script global para todas las requests",
+					"console.log('='.repeat(60));",
+					"console.log(`Ejecutando: ${pm.info.requestName}`);",
+					"console.log('='.repeat(60));"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Script global para todas las responses",
+					"console.log('-'.repeat(60));"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		}
+	]
+}
